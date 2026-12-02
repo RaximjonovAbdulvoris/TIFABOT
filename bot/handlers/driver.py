@@ -60,6 +60,13 @@ _pending_car_progress_tasks: dict[int, asyncio.Task] = {}
 ) = range(13)
 
 JOIN_GROUP = 13
+SUBMIT_RETRY = 14
+RETRY_BTN = "🔁 Qayta yuborish"
+RETRY_KB = ReplyKeyboardMarkup([[RETRY_BTN]], resize_keyboard=True, one_time_keyboard=True)
+
+# Current form: phone, then three document photos. The other photo states
+# remain only so that forms started before the update can finish.
+REQUIRED_PHOTOS = ("license_front", "tech_front", "tech_back")
 REQUIRED_GROUP = "@WB_HUMO_TAXI"
 JOIN_KEYBOARD = subscription_keyboard("driver:check_membership")
 
@@ -258,11 +265,11 @@ async def phone_wrong(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 async def warn_docs(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     await _send_prompt(
         update, context,
-        "📄 1/11 — *Passport (old tarafi)* rasmini jo'nating:",
-        "passport_front",
+        "🪪 1/3 — *Haydovchilik guvohnomasi (prava) old tarafi* rasmini jo'nating:",
+        "license_front",
         reply_markup=ReplyKeyboardRemove(),
     )
-    return PASSPORT_FRONT
+    return LICENSE_FRONT
 
 
 async def warn_wrong(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -310,8 +317,8 @@ get_passport_back, _wrong_pb = _make_photo_step(
 )
 get_license_front, _wrong_lf = _make_photo_step(
     "license_front",
-    "🪪 3/11 — *Haydovchilik guvohnomasi (orqa tarafi)* rasmini jo'nating:",
-    "license_back", LICENSE_FRONT, LICENSE_BACK,
+    "🚘 2/3 — *Texnik passport old tarafi* rasmini jo'nating:",
+    "tech_front", LICENSE_FRONT, TECH_FRONT,
 )
 get_license_back, _wrong_lb = _make_photo_step(
     "license_back",
@@ -320,14 +327,41 @@ get_license_back, _wrong_lb = _make_photo_step(
 )
 get_tech_front, _wrong_tf = _make_photo_step(
     "tech_front",
-    "🚘 5/11 — *Texnik passport (orqa tarafi)* rasmini jo'nating:",
+    "🚘 3/3 — *Texnik passport orqa tarafi* rasmini jo'nating:",
     "tech_back", TECH_FRONT, TECH_BACK,
 )
-get_tech_back, _wrong_tb = _make_photo_step(
-    "tech_back",
-    "🤳 6/11 — *Selfie* rasmingizni jo'nating:",
-    "selfie", TECH_BACK, SELFIE,
-)
+
+
+async def get_tech_back(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    """Last document: store it and send the application."""
+    if not update.message.photo:
+        return await _wrong_tb(update, context)
+    context.user_data["tech_back"] = update.message.photo[-1].file_id
+    return await _submit_application(update, context, SUBMIT_RETRY)
+
+
+async def _wrong_tb(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    await update.message.reply_text(
+        "❗ Iltimos, *rasm jo'nating*! Matn yoki boshqa tur qabul qilinmaydi.",
+        parse_mode="Markdown",
+    )
+    return TECH_BACK
+
+
+async def resume_legacy_step(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    """A form started before the update: continue with the next document."""
+    prompts = {
+        "license_front": ("🪪 *Haydovchilik guvohnomasi (prava) old tarafi* rasmini jo'nating:", LICENSE_FRONT),
+        "tech_front": ("🚘 *Texnik passport old tarafi* rasmini jo'nating:", TECH_FRONT),
+        "tech_back": ("🚘 *Texnik passport orqa tarafi* rasmini jo'nating:", TECH_BACK),
+    }
+    for field in REQUIRED_PHOTOS:
+        if not context.user_data.get(field):
+            text, state = prompts[field]
+            await _send_prompt(update, context, "ℹ️ Ariza shakli soddalashtirildi.\n\n" + text, field,
+                               reply_markup=ReplyKeyboardRemove())
+            return state
+    return await _submit_application(update, context, SUBMIT_RETRY)
 get_selfie, _wrong_se = _make_photo_step(
     "selfie",
     "📜 7/11 — *Litsenziya* rasmini jo'nating:",
@@ -518,12 +552,9 @@ async def car_photos_wrong(update: Update, context: ContextTypes.DEFAULT_TYPE) -
 
 # -------------------- 13. car plate -> finish --------------------
 async def get_car_plate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    """Legacy step for forms started before the update; new forms skip it."""
     if context.user_data.get("_delivery_uncertain"):
-        await update.message.reply_text(
-            "⚠️ Oldingi yuborish natijasi noma’lum. Takroriy ariza yubormaslik uchun "
-            "operator bilan bog‘laning. Ma’lumotlaringiz saqlandi."
-        )
-        return CAR_PLATE
+        return await _submit_application(update, context, CAR_PLATE)
     plate = normalize_plate(update.message.text)
     if plate is None:
         await update.message.reply_text(
@@ -532,6 +563,21 @@ async def get_car_plate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
             parse_mode="Markdown",
         )
         return CAR_PLATE
+    context.user_data["car_plate"] = plate
+    return await _submit_application(update, context, CAR_PLATE)
+
+
+async def submit_retry(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
+    return await _submit_application(update, context, SUBMIT_RETRY)
+
+
+async def _submit_application(update: Update, context: ContextTypes.DEFAULT_TYPE, retry_state: int) -> int:
+    if context.user_data.get("_delivery_uncertain"):
+        await update.message.reply_text(
+            "⚠️ Oldingi yuborish natijasi noma’lum. Takroriy ariza yubormaslik uchun "
+            "operator bilan bog‘laning. Ma’lumotlaringiz saqlandi."
+        )
+        return retry_state
     if not await _require_region(update, context):
         return ConversationHandler.END
     region = _region_required(context)
@@ -543,7 +589,6 @@ async def get_car_plate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
             reply_markup=_regional_keyboard(context),
         )
         return ConversationHandler.END
-    context.user_data["car_plate"] = plate
 
     user = update.effective_user
     context.user_data["user_id"] = user.id
@@ -551,7 +596,7 @@ async def get_car_plate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
     context.user_data["user_full_name"] = user.full_name or ""
 
     await update.message.reply_text(
-        "⏳ Arizangiz operatorga yuborilmoqda. AI tekshiruvi keyin davom etadi."
+        "⏳ Arizangiz operatorga yuborilmoqda...", reply_markup=ReplyKeyboardRemove(),
     )
     try:
         await _send_to_driver_group(context)
@@ -563,12 +608,15 @@ async def get_car_plate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
                 "⚠️ Aloqa uzildi; ariza yetib borgani tasdiqlanmadi. "
                 "Ma’lumotlar saqlandi. Qayta ariza yuborishdan oldin operator bilan bog‘laning."
             )
-            return CAR_PLATE
+            return retry_state
+        hint = ("davlat raqamini yana yuboring" if retry_state == CAR_PLATE
+                else f"«{RETRY_BTN}» tugmasini bosing")
         await update.message.reply_text(
             "⚠️ Ariza to‘liq yuborilmadi. Ma’lumotlar saqlandi. "
-            "Qayta urinish uchun davlat raqamini yana yuboring yoki /cancel bosing."
+            f"Qayta urinish uchun {hint} yoki /cancel bosing.",
+            reply_markup=RETRY_KB if retry_state == SUBMIT_RETRY else None,
         )
-        return CAR_PLATE
+        return retry_state
 
     await send_brand_sticker(update.message, 'SUCCESS')
     await update.message.reply_text(
@@ -629,16 +677,18 @@ async def _send_to_driver_group(context: ContextTypes.DEFAULT_TYPE):
     )
     suffix = "\n\n<b>Operator boshqaruvi</b>\nQuyidagi amallardan birini tanlang."
     details = prefix + driver_details(initial, d.get('phone'), d.get('car_plate')) + suffix
-    caption_main = f"📎 <b>{code}</b> · Hujjatlar va avtomobil · 1/2"
+    legacy_selfie = bool(d.get("selfie") or d.get("litsenziya"))
+    caption_main = (f"📎 <b>{code}</b> · Hujjatlar va avtomobil · 1/2" if legacy_selfie
+                    else f"📎 <b>{code}</b> · Prava va texpasport")
     caption_selfie = f"📎 <b>{code}</b> · Selfie va litsenziya · 2/2"
 
     main_album_ids = [
-        d.get("passport_front"),
-        d.get("passport_back"),
-        d.get("tech_front"),
-        d.get("tech_back"),
         d.get("license_front"),
         d.get("license_back"),
+        d.get("tech_front"),
+        d.get("tech_back"),
+        d.get("passport_front"),
+        d.get("passport_back"),
         *d.get("car_photos", []),
     ]
     main_album_ids = [pid for pid in main_album_ids if pid]
@@ -803,15 +853,25 @@ def build_driver_conversation() -> ConversationHandler:
                 MessageHandler(filters.Regex(r"^(?:✅ )?Davom etish$"), warn_docs),
                 MessageHandler(~filters.COMMAND, warn_wrong),
             ],
-            PASSPORT_FRONT: _photo_state(get_passport_front, _wrong_pf),
-            PASSPORT_BACK: _photo_state(get_passport_back, _wrong_pb),
+            # Removed steps: forms saved in these states continue with the
+            # next missing document instead of asking for the old one.
+            PASSPORT_FRONT: [MessageHandler(~filters.COMMAND, resume_legacy_step, block=False)],
+            PASSPORT_BACK: [MessageHandler(~filters.COMMAND, resume_legacy_step, block=False)],
+            LICENSE_BACK: [MessageHandler(~filters.COMMAND, resume_legacy_step, block=False)],
+            SELFIE: [MessageHandler(~filters.COMMAND, resume_legacy_step, block=False)],
+            LITSENZIYA: [MessageHandler(~filters.COMMAND, resume_legacy_step, block=False)],
+            CAR_PHOTOS: [MessageHandler(~filters.COMMAND, resume_legacy_step, block=False)],
             LICENSE_FRONT: _photo_state(get_license_front, _wrong_lf),
-            LICENSE_BACK: _photo_state(get_license_back, _wrong_lb),
             TECH_FRONT: _photo_state(get_tech_front, _wrong_tf),
-            TECH_BACK: _photo_state(get_tech_back, _wrong_tb),
-            SELFIE: _photo_state(get_selfie, _wrong_se),
-            LITSENZIYA: _photo_state(get_litsenziya, litsenziya_wrong),
-            CAR_PHOTOS: _photo_state(get_car_photos, car_photos_wrong),
+            TECH_BACK: [
+                # Non-blocking: sending albums must not stall other users.
+                MessageHandler(filters.PHOTO, get_tech_back, block=False),
+                MessageHandler(~filters.COMMAND, _wrong_tb),
+            ],
+            SUBMIT_RETRY: [
+                MessageHandler(filters.TEXT & ~filters.COMMAND, submit_retry, block=False),
+                MessageHandler(~filters.COMMAND, submit_retry, block=False),
+            ],
             CAR_PLATE: [
                 MessageHandler(filters.TEXT & ~filters.COMMAND, get_car_plate, block=False),
                 MessageHandler(~filters.COMMAND, car_plate_wrong),

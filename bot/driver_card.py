@@ -28,9 +28,11 @@ def details(result, phone='', plate=''):
         f"Tug‘ilgan joy: {value('birth_place')}",
         f"Prava raqami: {value('license_number')}",
         f"Amal qilish muddati: {value('license_expiry')}",
-        f"Avtomobil raqami: {entered(plate)}",
         f"Texpasport seriya raqami: {value('vehicle_registration')}",
     ]
+    if plate:
+        # Only forms started before the plate step was removed carry a plate.
+        lines.insert(8, f"Avtomobil raqami: {entered(plate)}")
     if result.get('retry_scheduled'):
         lines.append('⏳ O‘qilmagan ma’lumotlar qayta tekshirilmoqda.')
     lines.extend('⚠️ ' + escape(warning) for warning in review_warnings(values))

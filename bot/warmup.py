@@ -18,28 +18,24 @@ from bot.config import DRIVER_GROUPS, template_path
 
 logger = logging.getLogger(__name__)
 
+# Only the documents the current driver form asks for.
 TEMPLATE_NAMES = [
-    "passport_front",
     "license_front",
-    "license_back",
     "tech_front",
     "tech_back",
-    "selfie",
-    "litsenziya",
-    "car_front",
-    "car_back",
-    "car_left",
-    "car_right",
 ]
 
 
 async def warmup_templates(app: Application) -> None:
     """Pre-upload templates and cache file_ids."""
-    if not DRIVER_GROUPS:
-        logger.warning("warmup: DRIVER_GROUPS empty, skipping")
+    warmup_chat = next((group for group in DRIVER_GROUPS if group), None)
+    if not warmup_chat:
+        from bot.route_settings import destination
+        warmup_chat = destination("TASHKENT_DRIVER_GROUP_1") or None
+    if not warmup_chat:
+        logger.warning("warmup: no driver group configured, skipping")
         return
 
-    warmup_chat = DRIVER_GROUPS[0]
     cache: dict[str, str] = app.bot_data.setdefault("template_file_ids", {})
     hashes: dict[str, str] = app.bot_data.setdefault("template_file_hashes", {})
     cache.pop("passport_back", None)

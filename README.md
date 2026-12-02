@@ -10,8 +10,10 @@ and [CHANGELOG.md](CHANGELOG.md) for what changed compared with HUMOBOT.
 
 - Region choice (Toshkent / Namangan) with a confirmation step; every
   application goes only to that city's groups, never to the other city.
-- Driver application: phone → document photos → selfie and licence → four car
-  photos → plate. Two albums plus one operator card with an `HM-000001` code.
+- Driver application: phone → driving licence front → vehicle registration
+  (texpasport) front → back. One three-photo album plus one operator card with
+  an `HM-000001` code. Forms started on the older 11-photo version continue
+  from the next missing document after an update.
 - Brend and Spectre Energy applications: name, phone, model, year, colour,
   plate. An administrator approves or rejects them in the group; approved ones
   can be exported to Google Sheets.
@@ -75,7 +77,7 @@ ruff check bot scripts tests
 TELEGRAM_BOT_TOKEN=123:offline venv/bin/python -m unittest discover -s tests -v
 ```
 
-266 offline tests cover regional routing, form validation, operator actions,
+271 offline tests cover regional routing, form validation, operator actions,
 archive safety, review moves, Sheets export and mocked OCR. GitHub Actions runs
 the same lint and tests on every push (`.github/workflows/ci.yml`). Real OCR
 accuracy still has to be checked on the server with real photos.

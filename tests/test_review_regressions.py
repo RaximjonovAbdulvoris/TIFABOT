@@ -22,10 +22,9 @@ class ReviewRegressionTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('passport_back', ctx.user_data)
         self.assertEqual(prompt.await_args.args[3], 'license_front')
 
-    def test_instruction_cards_have_eleven_consecutive_steps(self):
-        self.assertNotIn('passport_back', CARDS)
-        self.assertEqual([step for step, *_ in CARDS.values()],
-                         [f'{number:02d}' for number in range(1, 12)])
+    def test_instruction_cards_match_three_document_steps(self):
+        self.assertEqual(list(CARDS), ['license_front', 'tech_front', 'tech_back'])
+        self.assertEqual([step for step, *_ in CARDS.values()], ['01', '02', '03'])
 
     async def test_wrong_media_keeps_year_step(self):
         ctx = context('tashkent')

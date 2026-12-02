@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — qisqa haydovchi formasi
+- "Ulanish uchun ariza" endi faqat telefon raqami, prava old tomoni,
+  texpasport old va orqa tomonini so'raydi; oxirgi rasmdan keyin ariza
+  darhol yuboriladi. Pasport, prava orqasi, selfie, litsenziya, 4 ta mashina
+  rasmi va davlat raqami olib tashlandi.
+- Yuborish xato bo'lsa, rasmlarni qayta yubormasdan «🔁 Qayta yuborish» tugmasi.
+- Eski formani to'ldirayotganlar keyingi yetishmayotgan hujjatdan davom etadi.
+- Yo'riqnoma kartalari 01/03–03/03; operator kartasida raqam qatori faqat
+  eski arizalarda ko'rinadi.
+- Warmup endi bo'sh `DRIVER_GROUP_1` bo'lsa Toshkent guruhidan foydalanadi.
+- Brend va Spectre formalari o'zgarmadi.
+
 ## 1.1.0 — TIFABOT (HUMOBOT `6639154` asosida)
 
 ### Tuzatilgan xatolar

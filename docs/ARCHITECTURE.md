@@ -16,7 +16,7 @@ operatorlar arizalarni Telegram guruhlarida ko'rib chiqadi.
 | OCR (ixtiyoriy) | Faqat mahalliy: Tesseract (`fast`), RapidOCR ONNX (`rapid`), Ollama qwen2.5vl (`ollama`) |
 | Google Sheets | Ixtiyoriy, imzolangan (HMAC-SHA256) Apps Script webhook |
 | Server | Linux + systemd (`deploy.sh`), `.env` orqali sozlama |
-| CI | GitHub Actions: ruff + 266 ta oflayn test |
+| CI | GitHub Actions: ruff + 271 ta oflayn test |
 
 Ma'lumotlar bazasi serveri, web-server yoki Docker yo'q: bot bitta jarayon,
 holat `PERSIST_DIR` papkasidagi fayllarda saqlanadi.
@@ -36,7 +36,7 @@ bot/
   secure_persistence.py shifrlangan holat fayli + kalit (0600)
   handlers/
     start.py            /start, shahar tanlash, menyu, aloqa, ofis manzili
-    driver.py           haydovchi arizasi (13 holatli ConversationHandler)
+    driver.py           haydovchi arizasi: telefon + 3 ta hujjat rasmi
     brand.py            Brend va Spectre arizasi
     operator.py         operator tugmalari, arxiv, izoh/javob relay
   brand_review.py       Brend/Spectre uchun "Tasdiqlansin / To'g'ri kelmadi"
@@ -58,9 +58,11 @@ deploy.sh                systemd xizmatini o'rnatish/yangilash
    Namangan uchun kanal + Namangan guruhiga obuna majburiy.
 2. Menyu: Ulanish uchun ariza, Brend ariza, Spectre Energyga ariza,
    Bog'lanish, Ofis manzili, Hududni almashtirish.
-3. **Haydovchi**: telefon → ogohlantirish (rozilik) → pasport old →
-   prava old/orqa → texpasport old/orqa → selfie → litsenziya →
-   4 ta mashina rasmi → davlat raqami.
+3. **Haydovchi** (Ulanish uchun ariza): telefon → ogohlantirish (rozilik) →
+   prava old tomoni → texpasport old tomoni → texpasport orqa tomoni →
+   ariza darhol yuboriladi. Pasport, prava orqasi, selfie, litsenziya,
+   mashina rasmlari va davlat raqami endi so'ralmaydi. Yangilanishdan oldin
+   boshlangan formalar keyingi yetishmayotgan hujjatdan davom etadi.
 4. **Brend / Spectre**: ism → telefon → model → yil → rang → davlat raqami.
 5. Ariza yuborilgach foydalanuvchi `HM-xxxxxx` kodini oladi.
 
@@ -71,7 +73,7 @@ qayta ishga tushirishdan keyin ham saqlanadi.
 ## 4. Operator tomoni
 
 **Haydovchi arizasi** shahar guruhiga (2 ta guruh bo'lsa navbat bilan) ketadi:
-2 ta albom + boshqaruv kartasi. Tugmalar (faqat guruh adminlari uchun):
+3 ta rasmli albom + boshqaruv kartasi. Tugmalar (faqat guruh adminlari uchun):
 
 - ✅ Tayyor — arxiv guruhiga nusxalaydi, tasdiqlangach asl xabarlarni o'chiradi, arizachiga xabar beradi.
 - 🔴/🟡 Jarayonda — holatni almashtiradi.
