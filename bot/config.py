@@ -7,7 +7,6 @@ if not BOT_TOKEN:
         "muhit o'zgaruvchisini eksport qiling."
     )
 
-CHANNEL = os.environ.get("CHANNEL", "@WB_HUMO_TAXI")
 
 # Namangan destinations. Missing values are allowed: the bot then tells the
 # applicant that the destination is not configured instead of crashing at boot.

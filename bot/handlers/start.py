@@ -1,19 +1,18 @@
 from hashlib import sha256
 from bot.presentation import menu_button, premium_markup, send_brand_sticker
+from html import escape
 from pathlib import Path
 from uuid import uuid4
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, Update
 from telegram.ext import CallbackQueryHandler, ContextTypes, ConversationHandler, MessageHandler, filters
 
+from bot.branding import BRAND_NAME, CONTACTS, OFFICES, PENDING_INFO
 from bot.regions import (
     NAMANGAN, TASHKENT, REGION_NAMES, clear_application, get_region, region_name,
 )
-from bot.subscription import (
-    NAMANGAN_REQUIRED_CHATS,
-    are_subscribed,
-    subscription_keyboard,
-)
+from bot import subscription
+from bot.subscription import are_subscribed, subscription_keyboard
 
 MENU_DRIVER = "Ulanish uchun Ariza"
 MENU_BRAND = "Brend Ariza"
@@ -23,25 +22,41 @@ MENU_SPECTRE = "Spectre Energyga ariza"
 MENU_REGION = "Hududni almashtirish"
 OFFICE_PHOTO = Path(__file__).resolve().parents[1] / "templates" / "office.png"
 TASHKENT_OFFICE_PHOTO = OFFICE_PHOTO.with_name("office_tashkent.png")
-OFFICE_CAPTION = (
-    "📍 <b>Namangan shahri — ofis manzili</b>\n\n"
-    "Mo‘ljal: Zarkan kordiyalogiya\n"
-    "Va Byd namangan yonida\n\n"
-    "👇 Manzilni ko‘rish uchun «Xaritada ochish» tugmasini bosing."
-)
-OFFICE_KEYBOARD = InlineKeyboardMarkup([
-    [InlineKeyboardButton("📍 Xaritada ochish", url="https://yandex.ru/maps/-/CTtEuSZe")],
-])
-TASHKENT_OFFICE_TEXT = (
-    "📍 <b>Toshkent shahri — ofis manzili</b>\n\n"
-    "Manzil — Toshkent shahri, Mirzo Ulug‘bek tumani, "
-    "Traktorsozlar shaharchasi massivi, 1-mavze, 39-uy\n\n"
-    "Mo‘ljal: TTZ diadora\n\n"
-    "👇 Manzilni ko‘rish uchun «Xaritada ochish» tugmasini bosing."
-)
-TASHKENT_OFFICE_KEYBOARD = InlineKeyboardMarkup([
-    [InlineKeyboardButton("📍 Xaritada ochish", url="https://yandex.uz/maps/-/CTxxiJ5~")],
-])
+
+
+def office_text(region: str) -> str:
+    office = OFFICES.get(region, {})
+    lines = [f"📍 <b>{escape(REGION_NAMES.get(region, ''))} — ofis manzili</b>"]
+    if office.get("address"):
+        lines.append(f"Manzil: {escape(office['address'])}")
+    if office.get("landmark"):
+        lines.append(f"Mo‘ljal: {escape(office['landmark'])}")
+    if len(lines) == 1:
+        lines.append(PENDING_INFO)
+    elif office.get("map_url"):
+        lines.append("👇 Manzilni ko‘rish uchun «Xaritada ochish» tugmasini bosing.")
+    return "\n\n".join(lines)
+
+
+def office_keyboard(region: str):
+    url = OFFICES.get(region, {}).get("map_url")
+    return InlineKeyboardMarkup([[InlineKeyboardButton("📍 Xaritada ochish", url=url)]]) if url else None
+
+
+def contact_text(region: str) -> str:
+    info = CONTACTS.get(region, {})
+    lines = []
+    if info.get("phone"):
+        lines.append(f"📞 Aloqa: {escape(info['phone'])}")
+    if info.get("telegram"):
+        lines.append(f"✈️ Telegram: {escape(info['telegram'])}")
+    if info.get("channel_url"):
+        lines.append(f"📢 Telegram kanal: {escape(info['channel_url'])}")
+    if info.get("instagram"):
+        handle = info["instagram"].lstrip("@")
+        lines.append(f'📸 Instagram: <a href="https://www.instagram.com/{escape(handle)}/">@{escape(handle)}</a>')
+    return "\n".join(lines) or PENDING_INFO
+
 
 def main_keyboard(region: str) -> ReplyKeyboardMarkup:
     rows = [[menu_button(MENU_DRIVER, "success", icon="DRIVER", emoji="🚕")],
@@ -56,14 +71,6 @@ def main_keyboard(region: str) -> ReplyKeyboardMarkup:
 # Compatibility for imports outside the regional flows.
 MAIN_KEYBOARD = main_keyboard(NAMANGAN)
 
-CONTACT_TEXT = (
-    "📞 Aloqa: +998 78 113-80-81\n"
-    "✈️ Telegram: @humo_Namangan\n"
-    "📢 Telegram kanal: https://t.me/+p0yshFmkUpU2OGIy\n"
-    '📸 Instagram: <a href="https://www.instagram.com/humo_wb_taxi/">@humo_wb_taxi</a>'
-)
-TASHKENT_CONTACT_TEXT = CONTACT_TEXT.replace("@humo_Namangan", "@wb_taxi_Humo")
-
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     if update.effective_chat.type != "private":
         return ConversationHandler.END
@@ -74,7 +81,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     context.user_data["region_choice_nonce"] = nonce
     await send_brand_sticker(update.effective_message, "WELCOME")
     await update.effective_message.reply_text(
-        "<b>WB HUMO TAXI</b>\nHaydovchilar uchun ariza markazi\n\n"
+        f"<b>{escape(BRAND_NAME)}</b>\nHaydovchilar uchun ariza markazi\n\n"
         "Ulanish, avtomobilni brendlash yoki Spectre Energy bo‘yicha "
         "murojaatingizni shu yerda qoldiring.\n\n"
         "<b>1-qadam · Shaharni tanlang</b>\n"
@@ -132,7 +139,7 @@ async def on_region_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -
             )
             return ConversationHandler.END
         joined = await are_subscribed(
-            context.bot, update.effective_user.id, NAMANGAN_REQUIRED_CHATS
+            context.bot, update.effective_user.id, subscription.NAMANGAN_REQUIRED_CHATS
         )
         if joined is None:
             await query.answer(
@@ -142,7 +149,7 @@ async def on_region_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -
             return ConversationHandler.END
         if not joined:
             await query.answer(
-                "Avval WB HUMO kanaliga va Namangan guruhiga obuna bo‘ling.",
+                "Avval kanal va Namangan guruhiga obuna bo‘ling.",
                 show_alert=True,
             )
             return ConversationHandler.END
@@ -183,7 +190,7 @@ async def on_region_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -
         context.user_data.clear()
         context.user_data["region"] = region
         await query.answer()
-        if region == NAMANGAN:
+        if region == NAMANGAN and len(subscription.NAMANGAN_REQUIRED_CHATS) > len(subscription.DEFAULT_REQUIRED_CHATS):
             context.user_data["namangan_subscription_nonce"] = nonce
             await query.edit_message_text(
                 f"✅ {region_name(region)} tanlandi.\n\n"
@@ -192,7 +199,7 @@ async def on_region_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -
                 parse_mode="HTML",
                 reply_markup=subscription_keyboard(
                     f"region:namangan:subscription:{nonce}",
-                    NAMANGAN_REQUIRED_CHATS,
+                    subscription.NAMANGAN_REQUIRED_CHATS,
                 ),
             )
             return ConversationHandler.END
@@ -230,7 +237,7 @@ async def show_contact(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
         return ConversationHandler.END
     clear_application(context)
     region = get_region(context)
-    text = TASHKENT_CONTACT_TEXT if region == TASHKENT else CONTACT_TEXT
+    text = contact_text(region)
     await update.message.reply_text(
         f"<b>{region_name(region)} — bog‘lanish</b>\n\n" + text,
         parse_mode="HTML",
@@ -248,14 +255,12 @@ async def show_office(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     if not await require_region(update, context):
         return ConversationHandler.END
     clear_application(context)
-    if get_region(context) == TASHKENT:
-        photo_path, caption, keyboard = (
-            TASHKENT_OFFICE_PHOTO, TASHKENT_OFFICE_TEXT, TASHKENT_OFFICE_KEYBOARD,
-        )
-        cache_key = "tashkent_office_photo"
+    region = get_region(context)
+    caption, keyboard = office_text(region), office_keyboard(region)
+    if region == TASHKENT:
+        photo_path, cache_key = TASHKENT_OFFICE_PHOTO, "tashkent_office_photo"
     else:
-        photo_path, caption, keyboard = OFFICE_PHOTO, OFFICE_CAPTION, OFFICE_KEYBOARD
-        cache_key = "office_photo"
+        photo_path, cache_key = OFFICE_PHOTO, "office_photo"
     if not photo_path.is_file():
         await update.message.reply_text(
             caption, parse_mode="HTML", reply_markup=keyboard,

@@ -77,12 +77,18 @@ async def with_keyboard_fallback(call, **kwargs):
         return await call(**kwargs)
 
 
+# Optional company-specific custom emoji sets (Telegram set short names).
+# PREMIUM_LOGO_PACK: logo shown on the «Ulanish» button.
+# PREMIUM_STATUS_PACK: operator status icons (🟡 🔴 📷 🚕 🗑).
+LOGO_PACK = os.environ.get('PREMIUM_LOGO_PACK', '').strip()
+STATUS_PACK = os.environ.get('PREMIUM_STATUS_PACK', '').strip()
 PACK_NAMES = ('ApplicationEmoji', 'FinanceEmoji', 'TONEmoji', 'NewsEmoji',
-              'IslomjonAnimeEmoji', 'statuswb', 'logowbtg')
+              'IslomjonAnimeEmoji', *(name for name in (STATUS_PACK, LOGO_PACK) if name))
 _PACK_ICONS = {}
 _PACK_EMOJIS = {}
 _PACK_GLYPHS = {}
-CONTACT_EMOJI_ID = '5319164022245832659'  # Owner-selected phone artwork.
+# Optional custom emoji ID for the phone/contact icon.
+CONTACT_EMOJI_ID = os.environ.get('PREMIUM_ICON_CONTACT', '').strip()
 
 
 def contact_emoji_id():
@@ -147,9 +153,9 @@ async def load_emoji_packs(application):
         for emoji in (sticker.emoji or '').split():
             _PACK_EMOJIS.setdefault(emoji.replace('\ufe0f', ''), sticker.custom_emoji_id)
     application.bot_data['premium_pack_emojis'] = dict(_PACK_EMOJIS)
-    # The user's WB logo pack is reserved for the Ulanish button. Every other
-    # action must have a genuinely matching glyph; no first-sticker fallback.
-    logo = packs.get('logowbtg', [])
+    # The logo pack is reserved for the Ulanish button. Every other action
+    # must have a genuinely matching glyph; no first-sticker fallback.
+    logo = packs.get(LOGO_PACK, []) if LOGO_PACK else []
     driver = next((s for glyph in ('🚕', '🚗', '🚘', '🚖') for s in logo
                    if (s.emoji or '').replace('\ufe0f', '') == glyph), None)
     if driver is None and logo:
@@ -159,11 +165,11 @@ async def load_emoji_packs(application):
         _PACK_GLYPHS['DRIVER'] = '🚕'
     by_pack = {
         'READY': ('NewsEmoji',),
-        'PROGRESS_ACTIVE': ('statuswb', 'ApplicationEmoji'),
-        'PROGRESS_IDLE': ('statuswb', 'ApplicationEmoji'),
-        'INCOMPLETE': ('statuswb', 'IslomjonAnimeEmoji', 'ApplicationEmoji', 'NewsEmoji'),
-        'OTHERPARK': ('statuswb', 'FinanceEmoji', 'IslomjonAnimeEmoji'),
-        'DELETE': ('statuswb', 'ApplicationEmoji'),
+        'PROGRESS_ACTIVE': (STATUS_PACK, 'ApplicationEmoji'),
+        'PROGRESS_IDLE': (STATUS_PACK, 'ApplicationEmoji'),
+        'INCOMPLETE': (STATUS_PACK, 'IslomjonAnimeEmoji', 'ApplicationEmoji', 'NewsEmoji'),
+        'OTHERPARK': (STATUS_PACK, 'FinanceEmoji', 'IslomjonAnimeEmoji'),
+        'DELETE': (STATUS_PACK, 'ApplicationEmoji'),
         'BRAND': ('FinanceEmoji', 'IslomjonAnimeEmoji'),
         'CONTACT': ('IslomjonAnimeEmoji', 'NewsEmoji'),
         'APPLICATION': ('ApplicationEmoji', 'IslomjonAnimeEmoji', 'NewsEmoji'),
@@ -183,6 +189,6 @@ async def load_emoji_packs(application):
     # sticker carrying phone Unicode metadata in one of the public packs.
     _PACK_ICONS['CONTACT'] = contact_emoji_id()
     _PACK_GLYPHS['CONTACT'] = '📞'
-    # Drop old cached mappings such as LOCATION -> a WB logo.
+    # Drop old cached mappings such as LOCATION -> a logo.
     cached.clear()
     cached.update(_PACK_ICONS)

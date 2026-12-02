@@ -30,7 +30,7 @@ class ShortDriverFormTests(unittest.IsolatedAsyncioTestCase):
 
         async def send(context):
             sent.update(context.user_data)
-            context.user_data['_application_code'] = 'HM-000001'
+            context.user_data['_application_code'] = 'TF-000001'
         with patch('bot.handlers.driver._send_to_driver_group', side_effect=send):
             result = await driver.get_tech_back(photo('tb'), ctx)
         self.assertEqual(result, driver.ConversationHandler.END)
@@ -46,7 +46,7 @@ class ShortDriverFormTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await driver.get_tech_back(photo('tb'), ctx), driver.SUBMIT_RETRY)
         self.assertEqual(ctx.user_data['tech_back'], 'tb')
         with patch('bot.handlers.driver._send_to_driver_group', AsyncMock()) as sender:
-            ctx.user_data['_application_code'] = 'HM-000002'
+            ctx.user_data['_application_code'] = 'TF-000002'
             self.assertEqual(await driver.submit_retry(update(driver.RETRY_BTN), ctx),
                              driver.ConversationHandler.END)
         sender.assert_awaited_once()

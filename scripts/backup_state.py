@@ -1,4 +1,4 @@
-"""Passphrase-encrypted test-bot backup; verification/restoration never unpickles data."""
+"""Passphrase-encrypted bot backup; verification/restoration never unpickles data."""
 import argparse
 import base64
 from datetime import datetime, timezone
@@ -13,8 +13,8 @@ from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 ROOT = Path(__file__).resolve().parents[1]
-MAGIC = b'HUMOBACKUP1\n'
-ALLOWED = {'.env.test', 'bot_persistence.pkl', 'bot_persistence.key', 'application_numbers.sqlite3', 'bot_routes.json'}
+MAGIC = b'TIFABACKUP1\n'
+ALLOWED = {'.env', 'bot_persistence.pkl', 'bot_persistence.key', 'application_numbers.sqlite3', 'bot_routes.json'}
 
 
 def cipher(password, salt):
@@ -25,12 +25,12 @@ def cipher(password, salt):
 def validate(files):
     if not isinstance(files, dict) or not set(files) <= ALLOWED:
         raise ValueError('Unknown backup contents')
-    if not {'.env.test', 'bot_persistence.pkl', 'bot_persistence.key', 'application_numbers.sqlite3'} <= set(files):
+    if not {'.env', 'bot_persistence.pkl', 'bot_persistence.key', 'application_numbers.sqlite3'} <= set(files):
         raise ValueError('Incomplete backup')
     state = files['bot_persistence.pkl']
-    if not state.startswith(b'HUMOENC1\n'):
+    if not state.startswith(b'TIFAENC1\n'):
         raise ValueError('Encrypted state required')
-    Fernet(files['bot_persistence.key'].strip()).decrypt(state[len(b'HUMOENC1\n'):])
+    Fernet(files['bot_persistence.key'].strip()).decrypt(state[len(b'TIFAENC1\n'):])
     with sqlite3.connect(':memory:') as db:
         db.deserialize(files['application_numbers.sqlite3'])
         if db.execute('PRAGMA integrity_check').fetchone() != ('ok',):
@@ -39,10 +39,10 @@ def validate(files):
 
 
 def collect(root):
-    state = root / '.test-bot-state'
+    state = Path(os.environ.get('PERSIST_DIR') or root)
     files = {}
     for name in ALLOWED - {'application_numbers.sqlite3'}:
-        path = root / name if name == '.env.test' else state / name
+        path = root / name if name == '.env' else state / name
         if path.is_symlink():
             raise ValueError('Symlinks are not permitted')
         if path.is_file():
@@ -91,10 +91,10 @@ def main():
             if target.exists():
                 raise ValueError('Restore destination must not exist')
             target.mkdir(parents=True, mode=0o700)
-            state = target / '.test-bot-state'
+            state = target / 'state'
             state.mkdir(mode=0o700)
             for name, data in files.items():
-                path = target / name if name == '.env.test' else state / name
+                path = target / name if name == '.env' else state / name
                 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(fd, 'wb') as stream:
                     stream.write(data)
@@ -107,11 +107,11 @@ def main():
     files = collect(ROOT)
     encrypted = pack(files, password)
     unpack(encrypted, password)
-    directory = Path.home() / 'humobot-backups'
+    directory = Path.home() / 'tifabot-backups'
     directory.mkdir(mode=0o700, exist_ok=True)
     if directory.is_symlink():
         raise ValueError('Symlink backup directory rejected')
-    path = args.output or directory / ('humobot-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S') + '.enc')
+    path = args.output or directory / ('tifabot-' + datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S') + '.enc')
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, 'wb') as stream:
         stream.write(encrypted)

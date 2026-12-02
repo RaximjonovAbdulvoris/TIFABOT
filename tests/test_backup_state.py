@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 from cryptography.fernet import Fernet, InvalidToken
-from scripts.backup_test_state import pack, unpack
+from scripts.backup_state import pack, unpack
 
 
 class BackupTests(unittest.TestCase):
@@ -11,8 +11,8 @@ class BackupTests(unittest.TestCase):
             db.execute('CREATE TABLE sequence (id INTEGER PRIMARY KEY AUTOINCREMENT)')
             db.execute('INSERT INTO sequence DEFAULT VALUES')
             content = db.serialize()
-        return {'.env.test': b'TEST_ONLY=1\n', 'bot_persistence.key': key,
-            'bot_persistence.pkl': b'HUMOENC1\n' + Fernet(key).encrypt(b'trusted-state-test'),
+        return {'.env': b'TEST_ONLY=1\n', 'bot_persistence.key': key,
+            'bot_persistence.pkl': b'TIFAENC1\n' + Fernet(key).encrypt(b'trusted-state-test'),
             'application_numbers.sqlite3': content}
 
     def test_roundtrip_authenticates_state_key_and_counter_without_unpickling(self):

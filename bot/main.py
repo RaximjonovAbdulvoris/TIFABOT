@@ -9,6 +9,7 @@ from telegram.ext import (
 )
 from telegram.request import HTTPXRequest
 
+from bot.branding import BRAND_NAME
 from bot.config import BOT_TOKEN
 from bot.premium_emoji import PremiumEmojiBot
 from bot.brand_cleanup import remove_legacy_brand_keyboards
@@ -196,7 +197,7 @@ def main() -> None:
     register_handlers(app)
     app.add_error_handler(on_error)
 
-    logger.info("🚖 WB TAXI HUMO bot ishga tushdi...")
+    logger.info("🚖 %s bot ishga tushdi...", BRAND_NAME)
     try:
         app.run_polling(allowed_updates=["message", "callback_query"])
     except InvalidToken:

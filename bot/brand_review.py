@@ -8,6 +8,8 @@ from telegram.ext import CallbackQueryHandler
 from bot.background_ocr import control_lock
 from bot.queue_moves import checkpoint
 
+from bot.branding import support_line
+
 logger = logging.getLogger(__name__)
 # sync_all runs every 30 seconds. A blocked applicant or a message deleted by
 # hand must not produce warnings forever: give up after about 30 minutes.
@@ -110,7 +112,7 @@ async def notify_applicant(context, review):
     subject = 'Spectre Energy' if kind == 'spectre' else 'brendlash'
     text = ('Arizangiz ko‘rib chiqildi. Afsuski, avtomobilingiz yoki yuborgan '
             f'ma’lumotlaringiz {subject} talablariga mos kelmagani uchun arizangiz '
-            'tasdiqlanmadi.\n\nSavollar bo‘lsa, +998 78 113 80 81 raqamiga murojaat qiling.')
+            'tasdiqlanmadi.' + support_line('Savollar bo‘lsa, murojaat uchun'))
     try:
         await context.bot.send_message(chat_id=review['applicant_id'],
                                        text=f"Ariza {review['code']}\n\n{text}")
@@ -193,4 +195,4 @@ async def on_review(update, context):
 
 
 def handler():
-    return CallbackQueryHandler(on_review, pattern=r'^brand-review:(?:approve|reject):HM-\d{6,}$')
+    return CallbackQueryHandler(on_review, pattern=r'^brand-review:(?:approve|reject):TF-\d{6,}$')

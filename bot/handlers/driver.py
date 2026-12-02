@@ -34,6 +34,7 @@ from bot.regions import (
     get_region,
     region_name,
 )
+from bot.branding import BRAND_NAME, support_line
 from bot.subscription import require_subscription, subscription_keyboard
 from bot.validation import normalize_phone, normalize_plate
 
@@ -67,7 +68,6 @@ RETRY_KB = ReplyKeyboardMarkup([[RETRY_BTN]], resize_keyboard=True, one_time_key
 # Current form: phone, then three document photos. The other photo states
 # remain only so that forms started before the update can finish.
 REQUIRED_PHOTOS = ("license_front", "tech_front", "tech_back")
-REQUIRED_GROUP = "@WB_HUMO_TAXI"
 JOIN_KEYBOARD = subscription_keyboard("driver:check_membership")
 
 CONTINUE_BTN = "✅ Davom etish"
@@ -624,8 +624,8 @@ async def _submit_application(update: Update, context: ContextTypes.DEFAULT_TYPE
         f"Ariza kodi: <code>{h(context.user_data['_application_code'])}</code>\n"
         f"Hudud: {h(region_name(_region_required(context)))}\n\n"
         "Hujjatlaringiz operatorga yuborildi. Natija yoki qo‘shimcha ma’lumot "
-        "kerak bo‘lsa, shu bot orqali xabar beramiz.\n\n"
-        "Aloqa: +998 78 113-80-81",
+        "kerak bo‘lsa, shu bot orqali xabar beramiz."
+        + h(support_line("Aloqa")),
         parse_mode="HTML", reply_markup=_regional_keyboard(context),
     )
     clear_application(context)
@@ -671,7 +671,7 @@ async def _send_to_driver_group(context: ContextTypes.DEFAULT_TYPE):
     initial = {'status': 'pending', 'values': {}}
 
     prefix = (
-        f"<b>WB HUMO · HAYDOVCHI ARIZASI</b>\n"
+        f"<b>{h(BRAND_NAME)} · HAYDOVCHI ARIZASI</b>\n"
         f"Ariza: <code>{code}</code> · {h(region_name(region))}\n\n"
         f"<b>Arizachi</b>\n{user_link_html}\n\n"
     )

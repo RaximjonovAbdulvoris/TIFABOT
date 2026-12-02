@@ -7,7 +7,7 @@ from bot import background_ocr as bg
 
 class BackgroundOCRTests(unittest.IsolatedAsyncioTestCase):
     def app(self):
-        record = dict(code='HM-000001', applicant_id=9, kind='driver', group_chat_id=-2001,
+        record = dict(code='TF-000001', applicant_id=9, kind='driver', group_chat_id=-2001,
             kb_msg_id=100, ocr_status='pending', ocr_input={'passport_front': 'file'},
             ocr_prefix='PREFIX\n', ocr_suffix='\nSUFFIX', archive_state={})
         key = (-2001, 100)
@@ -131,7 +131,7 @@ class OCRResilienceTests(unittest.IsolatedAsyncioTestCase):
         app, key, record = self.app()
         for number in (2, 3):
             app.bot_data['applications'][(-2001, 100 + number)] = dict(record,
-                code=f'HM-{number:06d}', kb_msg_id=100 + number)
+                code=f'TF-{number:06d}', kb_msg_id=100 + number)
         active = maximum = processed = 0
         async def extract(*args):
             nonlocal active, maximum, processed
@@ -142,7 +142,7 @@ class OCRResilienceTests(unittest.IsolatedAsyncioTestCase):
             processed += 1
             return {'status': 'partial', 'values': {}}
         with patch.object(bg, 'extract_documents', side_effect=extract):
-            await asyncio.gather(*(bg.enrich(app, f'HM-{number:06d}', 9) for number in (1, 2, 3)))
+            await asyncio.gather(*(bg.enrich(app, f'TF-{number:06d}', 9) for number in (1, 2, 3)))
         self.assertEqual(maximum, 1)
         self.assertEqual(processed, 3)
         self.assertEqual(app.bot.edit_message_text.await_count, 3)

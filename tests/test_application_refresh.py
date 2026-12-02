@@ -28,21 +28,21 @@ class ApplicationRefreshTests(unittest.IsolatedAsyncioTestCase):
         ctx = N(bot=bot, bot_data={})
         key = operator.register_application(ctx, applicant_id=9, region='tashkent',
                kind='driver', group_chat_id=-1001, photo_msg_ids=[10,11], kb_msg_id=20,
-               code='HM-000001')
+               code='TF-000001')
         return bot, ctx, key, FakeMessage(20, -1001)
 
     def test_numbers_survive_new_context_and_retry(self):
         first = {}
-        self.assertEqual(application_code(first), 'HM-000001')
-        self.assertEqual(application_code(first), 'HM-000001')
-        self.assertEqual(application_code({}), 'HM-000002')
+        self.assertEqual(application_code(first), 'TF-000001')
+        self.assertEqual(application_code(first), 'TF-000001')
+        self.assertEqual(application_code({}), 'TF-000002')
         self.assertTrue((self.root / 'application_numbers.sqlite3').is_file())
 
     def test_concurrent_allocations_are_unique(self):
         with ThreadPoolExecutor(max_workers=8) as executor:
             codes = list(executor.map(lambda _: application_code({}), range(24)))
         self.assertEqual(len(set(codes)),24)
-        self.assertEqual(sorted(codes)[-1], 'HM-000024')
+        self.assertEqual(sorted(codes)[-1], 'TF-000024')
 
     async def test_progress_toggles_in_both_directions(self):
         bot,ctx,key,msg = self.application()

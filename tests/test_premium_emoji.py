@@ -24,6 +24,12 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(presentation._PACK_ICONS.clear)
         presentation._PACK_GLYPHS.clear()
         self.addCleanup(presentation._PACK_GLYPHS.clear)
+        for name, value in (('LOGO_PACK', 'test_logo'), ('STATUS_PACK', 'test_status'),
+                            ('CONTACT_EMOJI_ID', '900000000000000001'),
+                            ('PACK_NAMES', presentation.PACK_NAMES[:5] + ('test_status', 'test_logo'))):
+            patcher = patch.object(presentation, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def bot(self):
         with patch.dict(os.environ, {'ALL_PROXY': '', 'HTTPS_PROXY': '',
@@ -67,7 +73,7 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
                           N(emoji='📞', custom_emoji_id='666')],
             'IslomjonAnimeEmoji': [N(emoji='📍', custom_emoji_id='222'),
                                    N(emoji='📱', custom_emoji_id='777')],
-            'logowbtg': [N(emoji='🚕', custom_emoji_id='333')],
+            'test_logo': [N(emoji='🚕', custom_emoji_id='333')],
             'FinanceEmoji': [N(emoji='🚗', custom_emoji_id='444'),
                              N(emoji='🔋', custom_emoji_id='888'),
                              N(emoji='⚡', custom_emoji_id='555')],
@@ -133,7 +139,7 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
                   [('🟡', '111'), ('🔴', '222'), ('📷', '333'),
                    ('🚕', '444'), ('🗑', '555')]]
         async def get_set(name):
-            return N(stickers=assets if name == 'statuswb' else [])
+            return N(stickers=assets if name == 'test_status' else [])
         await presentation.load_emoji_packs(N(bot=N(get_sticker_set=get_set), bot_data={}))
         from bot.handlers.operator import build_operator_keyboard
         inactive = build_operator_keyboard(42)
@@ -164,7 +170,7 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
             assets = ([N(emoji='✔️', custom_emoji_id='777')]
                       if name == 'NewsEmoji' else
                       [N(emoji='✅', custom_emoji_id='999')]
-                      if name == 'statuswb' else [])
+                      if name == 'test_status' else [])
             return N(stickers=assets)
         await presentation.load_emoji_packs(N(bot=N(get_sticker_set=get_set), bot_data={}))
         self.assertEqual(presentation.premium_id('✅'), '777')

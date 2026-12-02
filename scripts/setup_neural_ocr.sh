@@ -8,16 +8,16 @@ apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-rus tesseract-o
 apt-get install -y libgl1 libglib2.0-0 fonts-dejavu-core libseccomp2
 venv/bin/python -m pip install -r requirements-ocr.txt
 venv/bin/python scripts/check_neural_ocr.py
-# This installation created Ollama for this test bot. Release old inference and RAM.
+# Ollama may have been installed for the slow OCR mode. Release old inference and RAM.
 # Other Telegram services are not stopped.
 if systemctl cat ollama >/dev/null 2>&1; then systemctl stop ollama; fi
 venv/bin/python - <<'PY'
 from pathlib import Path
 import os
 import tempfile
-path = Path('.env.test')
+path = Path('.env')
 if not path.is_file() or path.is_symlink():
-    raise SystemExit('Existing regular .env.test required')
+    raise SystemExit('Existing regular .env required')
 lines = [line for line in path.read_text().splitlines()
          if line.split('=', 1)[0].strip() not in {'DOCUMENT_OCR_BACKEND', 'DOCUMENT_AI_ENABLED'}]
 lines += ['DOCUMENT_OCR_BACKEND=rapid', 'DOCUMENT_AI_ENABLED=1']
@@ -32,6 +32,5 @@ finally:
     if os.path.exists(name): os.unlink(name)
 print('Local neural OCR configured. Existing bot/Sheets credentials preserved.')
 PY
-venv/bin/python scripts/run_test_bot.py --check
-systemctl restart humobot-test
-systemctl status humobot-test --no-pager -l
+systemctl restart "${SERVICE_NAME:-tifabot}"
+systemctl status "${SERVICE_NAME:-tifabot}" --no-pager -l

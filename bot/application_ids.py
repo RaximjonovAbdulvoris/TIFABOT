@@ -15,6 +15,6 @@ def application_code(data):
         with db:
             db.execute('CREATE TABLE IF NOT EXISTS sequence (id INTEGER PRIMARY KEY AUTOINCREMENT)')
             number = db.execute('INSERT INTO sequence DEFAULT VALUES').lastrowid
-    code = f'HM-{number:06d}'
+    code = f'TF-{number:06d}'
     data['_application_code'] = code
     return code

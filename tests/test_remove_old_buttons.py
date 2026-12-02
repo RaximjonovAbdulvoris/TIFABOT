@@ -16,7 +16,7 @@ class RemoveOldButtonsTests(unittest.IsolatedAsyncioTestCase):
     def setup_context(self, status="administrator"):
         target = N(
             from_user=N(id=500), message_id=42,
-            text="⚡ WB HUMO Toshkent — YANGI SPECTRE ENERGY ARIZA\nFIO: test",
+            text="⚡ TIFA TAXI Toshkent — YANGI SPECTRE ENERGY ARIZA\nFIO: test",
         )
         message = N(
             reply_to_message=target, sender_chat=None, reply_text=AsyncMock(),
@@ -54,7 +54,7 @@ class RemoveOldButtonsTests(unittest.IsolatedAsyncioTestCase):
     async def test_foreign_bot_and_driver_messages_are_rejected(self):
         for sender, heading in (
             (501, "YANGI SPECTRE ENERGY ARIZA"),
-            (500, "WB HUMO NAMANGAN — YANGI ARIZA"),
+            (500, "TIFA TAXI NAMANGAN — YANGI ARIZA"),
         ):
             update, context = self.setup_context()
             update.message.reply_to_message.from_user.id = sender

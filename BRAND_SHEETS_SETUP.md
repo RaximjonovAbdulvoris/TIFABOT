@@ -1,6 +1,6 @@
 # Brend va Spectre → mavjud Google jadvallari
 
-ONE signed Apps Script web app routes the two user-selected workbooks. Spreadsheet IDs are private Script properties, never embedded in source. The Apps Script owner must have edit access to both files. The workbook/tab metadata and header cells were inspected before this mapping was implemented.
+ONE signed Apps Script web app routes the two configured workbooks. Spreadsheet IDs are private Script properties, never embedded in source. The Apps Script owner must have edit access to both files. The workbook/tab metadata and header cells were inspected before this mapping was implemented.
 
 | Bot flow | Workbook property | Exact tab | Written columns |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ ONE signed Apps Script web app routes the two user-selected workbooks. Spreadshe
 | Toshkent Spectre | `SPECTRE_SPREADSHEET_ID` | `Лист1` | A:F |
 | Namangan Spectre | `SPECTRE_SPREADSHEET_ID` | `Лист1` | A:F |
 
-Brand row 2 headers are checked before every write. Values are written as: model, year, color, driver name, vehicle plate, phone, HUMO, submission date. Column I (`Комментарии от WB`) is not written. Headers and example row 3 are retained. Spectre row 1 headers B:F are checked; values are sequential number, submission date, driver name, phone, vehicle model, plate. The H:I color/status legend is not written. Other existing tabs, data, formulas and comments are preserved. New rows receive neutral formatting copied without sample values. Year/date values are native numbers/dates; phone and plate are text.
+Brand row 2 headers are checked before every write. Values are written as: model, year, color, driver name, vehicle plate, phone, park name (`PARK_NAME` property, default `TIFA`), submission date. Column I (`Комментарии от WB`) is not written. Headers and example row 3 are retained. Spectre row 1 headers B:F are checked; values are sequential number, submission date, driver name, phone, vehicle model, plate. The H:I color/status legend is not written. Other existing tabs, data, formulas and comments are preserved. New rows receive neutral formatting copied without sample values. Year/date values are native numbers/dates; phone and plate are text.
 
 The receiver does NOT create tabs or choose a fallback region. A changed header or missing tab blocks that export. Only the explicitly configured files are writable; request payloads cannot supply arbitrary spreadsheet IDs or ranges.
 
@@ -19,16 +19,15 @@ The receiver does NOT create tabs or choose a fallback region. A changed header 
 2. **Project Settings → Script properties**:
    - `BRAND_SPREADSHEET_ID`: ID from the user's BRAND workbook URL.
    - `SPECTRE_SPREADSHEET_ID`: ID from the user's SPECTRE workbook URL.
-   - `HUMO_SECRET`: a random secret at least 32 characters long. Generate privately on the VPS with `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`. Do not send this secret in chat or commit it.
+   - `PARK_NAME` (optional): value for the `Парк` column.
+   - `SHEETS_SECRET`: a random secret at least 32 characters long. Generate privately on the VPS with `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`. Do not send this secret in chat or commit it.
 3. **Deploy → New deployment → Web app**, execute as **Me**, access **Anyone** (if the account policy permits), and authorize access to both workbooks. The URL ends in `/exec`. A public endpoint does not make the spreadsheets public: unsigned/expired requests are rejected and the receiver never returns sheet contents.
-4. Put that URL and the SAME secret in `/root/HUMOBOT/.env.test` (mode 0600):
+4. Put that URL and the SAME secret in the bot's `.env` (mode 0600):
    ```dotenv
    BRAND_SHEETS_WEBHOOK_URL=https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec
    BRAND_SHEETS_SECRET=YOUR_PRIVATE_RANDOM_SECRET
    ```
-5. Update bot code, then restart `humobot-test`. Send one authorized real test application per flow and verify the intended destination. No fabricated test rows have been inserted by ChatGPT. Offline tests do not prove live Google deployment/permissions.
-
-If an older receiver was already deployed, replace its source, replace obsolete `SPREADSHEET_ID`/`SHEET_NAME` properties with the two properties above, and update the deployment's version. The webhook URL can stay the same. The server migrates old pending brand payloads using their saved region. New Spectre exports are queued too. Applications submitted before export support are not reconstructed automatically.
+5. Restart the bot (`systemctl restart tifabot`). Send one real test application per flow and verify the intended destination. Offline tests do not prove live Google deployment/permissions.
 
 ## Reliability and privacy
 
@@ -48,14 +47,11 @@ node tests/test_brand_sheets_receiver.js
 ```
 # Operator approval
 
-Brend arizasi avval hududdagi operator guruhiga yuboriladi. Guruh administratori
+Brend va Spectre arizalari avval ariza guruhiga yuboriladi. Guruh administratori
 **Tasdiqlansin** tugmasini bosgandan keyingina ariza Google Sheets navbatiga
 qo‘shiladi. Muvaffaqiyatli yozilgach guruh postida «Tasdiqlandi va Google
 Sheetsga to‘ldirildi» ko‘rinadi. **To‘g‘ri kelmadi** bosilsa ariza Sheetsga
-yuborilmaydi, arizachiga xabar boradi va guruh posti o‘chiriladi. Spectre
-arizalarining avvalgi avtomatik yuborish tartibi saqlanadi.
+yuborilmaydi, arizachiga xabar boradi va guruh posti o‘chiriladi.
 
-Ilgari navbatda qolgan, operator tomonidan tasdiqlanmagan Brend arizalari
-avtomatik eksport qilinmaydi. Botni yangilash uchun VPSda `git pull --ff-only`
-va `systemctl restart humobot-test` buyrug‘ini bajaring; botga operator guruhidagi
-xabarlarni o‘chirish huquqi kerak.
+Botni yangilash uchun serverda `git pull --ff-only` va `systemctl restart tifabot`
+buyrug‘ini bajaring; botga ariza guruhidagi xabarlarni o‘chirish huquqi kerak.

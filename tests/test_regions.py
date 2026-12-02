@@ -51,6 +51,20 @@ def callback(data):
     return result
 
 
+CONTACTS = {
+    "tashkent": {"phone": "+998 00 000-00-01", "telegram": "@test_tashkent",
+                 "channel_url": "https://t.me/test_channel", "instagram": "test_insta"},
+    "namangan": {"phone": "+998 00 000-00-01", "telegram": "@test_namangan_admin",
+                 "channel_url": "https://t.me/test_channel", "instagram": "test_insta"},
+}
+OFFICES = {
+    "tashkent": {"address": "Test ko‘chasi, 1-uy", "landmark": "Test mo‘ljal",
+                 "map_url": "https://example.com/tashkent"},
+    "namangan": {"address": "", "landmark": "Namangan mo‘ljal",
+                 "map_url": "https://example.com/namangan"},
+}
+
+
 class RegionalTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -63,6 +77,17 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
             patcher = patch.object(start, attribute, base / name)
             patcher.start()
             self.addCleanup(patcher.stop)
+        channel = ("@test_channel", "https://t.me/test_channel", "Kanalga obuna bo‘lish")
+        group = ("@test_namangan", "https://t.me/test_namangan", "Namangan guruhiga qo‘shilish")
+        for attribute, value in (("DEFAULT_REQUIRED_CHATS", (channel,)),
+                                 ("NAMANGAN_REQUIRED_CHATS", (channel, group))):
+            patcher = patch.object(subscription, attribute, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for store, values in ((start.CONTACTS, CONTACTS), (start.OFFICES, OFFICES)):
+            patcher = patch.dict(store, values)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     async def test_start_welcome_text_and_region_buttons(self):
         ctx = context()
@@ -70,7 +95,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         await start.start(msg, ctx)
         calls = msg.effective_message.reply_text.await_args_list
         self.assertEqual(len(calls), 2)
-        self.assertIn("WB HUMO TAXI", calls[0].args[0])
+        self.assertIn(start.BRAND_NAME, calls[0].args[0])
         self.assertIn("Shaharni tanlang", calls[0].args[0])
         self.assertEqual(calls[0].kwargs["parse_mode"], "HTML")
         self.assertTrue(calls[0].kwargs["reply_markup"].remove_keyboard)
@@ -120,7 +145,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         await start.on_region_choice(check, ctx)
         self.assertEqual(
             [call.kwargs["chat_id"] for call in ctx.bot.get_chat_member.call_args_list],
-            [subscription.REQUIRED_CHANNEL, subscription.NAMANGAN_GROUP],
+            ["@test_channel", "@test_namangan"],
         )
         check.callback_query.answer.assert_awaited()
         self.assertIn("obuna", check.callback_query.answer.await_args.args[0])
@@ -141,7 +166,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(
             [call.kwargs["chat_id"] for call in ctx.bot.get_chat_member.call_args_list],
-            [subscription.REQUIRED_CHANNEL, subscription.NAMANGAN_GROUP],
+            ["@test_channel", "@test_namangan"],
         )
         check.callback_query.edit_message_reply_markup.assert_awaited_once_with(
             reply_markup=None
@@ -187,31 +212,36 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         office = msg.message.reply_photo.call_args
         self.assertEqual(office.kwargs["photo"].name, str(start.TASHKENT_OFFICE_PHOTO))
         self.assertIn("Toshkent shahri", office.kwargs["caption"])
-        self.assertIn("Mirzo Ulug‘bek tumani", office.kwargs["caption"])
-        self.assertIn("Traktorsozlar shaharchasi massivi, 1-mavze, 39-uy", office.kwargs["caption"])
-        self.assertIn("TTZ diadora", office.kwargs["caption"])
+        self.assertIn("Test ko‘chasi, 1-uy", office.kwargs["caption"])
+        self.assertIn("Test mo‘ljal", office.kwargs["caption"])
         self.assertEqual(office.kwargs["reply_markup"].inline_keyboard[0][0].url,
-                         "https://yandex.uz/maps/-/CTxxiJ5~")
+                         "https://example.com/tashkent")
         await start.show_contact(msg, context("tashkent"))
         contact = msg.message.reply_text.call_args.args[0]
-        self.assertIn("+998 78 113-80-81", contact)
+        self.assertIn("+998 00 000-00-01", contact)
         self.assertIn("Toshkent shahri", contact)
-        self.assertNotIn("@humo_Namangan", contact)
+        self.assertNotIn("@test_namangan_admin", contact)
 
     async def test_city_contacts_share_links_and_single_phone_with_distinct_telegram(self):
-        for city, telegram in (("namangan", "@humo_Namangan"),
-                               ("tashkent", "@wb_taxi_Humo")):
+        for city, telegram in (("namangan", "@test_namangan_admin"),
+                               ("tashkent", "@test_tashkent")):
             msg = update()
             await start.show_contact(msg, context(city))
             text = msg.message.reply_text.call_args.args[0]
             self.assertEqual(text,
                 f"<b>{regions.region_name(city)} — bog‘lanish</b>\n\n"
-                "📞 Aloqa: +998 78 113-80-81\n"
+                "📞 Aloqa: +998 00 000-00-01\n"
                 f"✈️ Telegram: {telegram}\n"
-                "📢 Telegram kanal: https://t.me/+p0yshFmkUpU2OGIy\n"
-                '📸 Instagram: <a href="https://www.instagram.com/humo_wb_taxi/">@humo_wb_taxi</a>')
-            self.assertNotIn("+998 33 113-80-85", text)
-            self.assertEqual(text.count("+998"), 1)
+                "📢 Telegram kanal: https://t.me/test_channel\n"
+                '📸 Instagram: <a href="https://www.instagram.com/test_insta/">@test_insta</a>')
+
+    async def test_missing_contact_and_office_show_pending_notice(self):
+        with patch.dict(start.CONTACTS, {"tashkent": {}}), patch.dict(start.OFFICES, {"tashkent": {}}):
+            msg = update()
+            await start.show_contact(msg, context("tashkent"))
+            self.assertIn(start.PENDING_INFO, msg.message.reply_text.call_args.args[0])
+            self.assertIn(start.PENDING_INFO, start.office_text("tashkent"))
+            self.assertIsNone(start.office_keyboard("tashkent"))
 
     async def test_office_photo_caches_are_separate_and_refresh_after_image_change(self):
         msg, ctx = update(), context("namangan")
@@ -240,11 +270,11 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         office = msg.message.reply_photo.call_args
         self.assertIn("Namangan shahri", office.kwargs["caption"])
         self.assertEqual(office.kwargs["reply_markup"].inline_keyboard[0][0].url,
-                         "https://yandex.ru/maps/-/CTtEuSZe")
+                         "https://example.com/namangan")
         await start.show_office(msg, ctx)
         self.assertEqual(msg.message.reply_photo.call_args.kwargs["photo"], "offline-office")
         await start.show_contact(msg, ctx)
-        self.assertIn(start.CONTACT_TEXT, msg.message.reply_text.call_args.args[0])
+        self.assertIn(start.contact_text("namangan"), msg.message.reply_text.call_args.args[0])
 
     async def test_city_confirmation_has_no_branch_wording(self):
         for city in ("namangan", "tashkent"):
@@ -289,7 +319,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await subscription.require_subscription(update(), ctx, callback_data="test"))
         ctx.bot.get_chat_member.side_effect = TelegramError("unavailable")
         self.assertFalse(await subscription.require_subscription(update(), ctx, callback_data="test"))
-        self.assertEqual(ctx.bot.get_chat_member.call_args.kwargs["chat_id"], "@WB_HUMO_TAXI")
+        self.assertEqual(ctx.bot.get_chat_member.call_args.kwargs["chat_id"], "@test_channel")
 
     async def test_brand_and_spectre_full_question_flow_routes_by_region_and_kind(self):
         destinations = {("namangan", "brand"): "-201", ("tashkent", "brand"): "-202",

@@ -11,11 +11,11 @@ from bot.brand_sheets import configuration
 
 
 def main():
-    path = ROOT / '.env.test'
+    path = ROOT / '.env'
     if not path.is_file() or path.is_symlink():
-        raise SystemExit('Existing regular .env.test file required.')
+        raise SystemExit('Existing regular .env file required.')
     url = input('Google Apps Script /exec URL: ').strip()
-    secret = getpass('Script properties dagi HUMO_SECRET: ').strip()
+    secret = getpass('Script properties dagi SHEETS_SECRET: ').strip()
     os.environ.update(BRAND_SHEETS_WEBHOOK_URL=url, BRAND_SHEETS_SECRET=secret)
     configuration()
     keys = {'BRAND_SHEETS_WEBHOOK_URL', 'BRAND_SHEETS_SECRET'}
@@ -31,7 +31,7 @@ def main():
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
-    print('Settings saved privately. Restart humobot-test when ready.')
+    print('Settings saved privately. Restart the bot service (tifabot) when ready.')
 
 
 if __name__ == '__main__':

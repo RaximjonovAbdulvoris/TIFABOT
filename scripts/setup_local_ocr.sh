@@ -27,7 +27,7 @@ if ! command -v ollama >/dev/null 2>&1; then
   sh "$TASK_INSTALLER"
 fi
 mkdir -p /etc/systemd/system/ollama.service.d
-cat > /etc/systemd/system/ollama.service.d/20-humo-local.conf <<'EOF'
+cat > /etc/systemd/system/ollama.service.d/20-tifabot-local.conf <<'EOF'
 [Service]
 Environment="OLLAMA_HOST=127.0.0.1:11434"
 Environment="OLLAMA_NO_CLOUD=1"
@@ -52,7 +52,7 @@ if ! ollama show "$LOCAL_OCR_MODEL" >/dev/null 2>&1; then
   ollama pull "$LOCAL_OCR_MODEL"
 fi
 # Download is finished. Inference service may now communicate only over loopback.
-cat > /etc/systemd/system/ollama.service.d/30-humo-network.conf <<'EOF'
+cat > /etc/systemd/system/ollama.service.d/30-tifabot-network.conf <<'EOF'
 [Service]
 IPAddressDeny=any
 IPAddressAllow=localhost
@@ -69,9 +69,9 @@ venv/bin/python - <<'PY'
 from pathlib import Path
 import os
 import tempfile
-path = Path('.env.test')
+path = Path('.env')
 if not path.exists():
-    raise SystemExit('.env.test missing; local engine installed, bot configuration unchanged.')
+    raise SystemExit('.env missing; local engine installed, bot configuration unchanged.')
 lines = [line for line in path.read_text().splitlines()
          if line.split('=', 1)[0].strip() not in
          {'CODECRAFT_API_KEY', 'CODECRAFT_VISION_MODEL', 'LOCAL_OCR_MODEL', 'DOCUMENT_AI_ENABLED', 'DOCUMENT_OCR_BACKEND'}]
@@ -86,8 +86,7 @@ try:
 finally:
     if os.path.exists(name):
         os.unlink(name)
-print('Local OCR enabled in .env.test; obsolete CodeCraft settings removed.')
+print('Local OCR enabled in .env; obsolete CodeCraft settings removed.')
 PY
-venv/bin/python scripts/run_test_bot.py --check
-systemctl restart humobot-test
-systemctl status humobot-test --no-pager -l
+systemctl restart "${SERVICE_NAME:-tifabot}"
+systemctl status "${SERVICE_NAME:-tifabot}" --no-pager -l

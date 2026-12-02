@@ -9,19 +9,30 @@ from telegram.error import TelegramError
 
 logger = logging.getLogger(__name__)
 
-REQUIRED_CHANNEL = os.environ.get("SUBSCRIPTION_CHANNEL_ID", os.environ.get("CHANNEL", "@WB_HUMO_TAXI")).strip()
-if not re.fullmatch(r"(?:-[1-9][0-9]*|@[A-Za-z0-9_]+)", REQUIRED_CHANNEL):
-    raise ValueError("SUBSCRIPTION_CHANNEL_ID uchun kanal ID yoki @username kiriting, taklif havolasi emas.")
-CHANNEL_URL = "https://t.me/+p0yshFmkUpU2OGIy"
-NAMANGAN_GROUP = "@wbhumo_namangan"
-NAMANGAN_GROUP_URL = "https://t.me/wbhumo_namangan"
+CHAT_ID = re.compile(r"(?:-[1-9][0-9]*|@[A-Za-z0-9_]+)")
 
-DEFAULT_REQUIRED_CHATS = (
-    (REQUIRED_CHANNEL, CHANNEL_URL, "Kanalga obuna bo‘lish"),
-)
+
+def _chat(id_key: str, url_key: str, label: str) -> tuple:
+    """One optional required chat; empty settings disable that requirement."""
+    chat_id = os.environ.get(id_key, "").strip()
+    if not chat_id:
+        return ()
+    if not CHAT_ID.fullmatch(chat_id):
+        raise ValueError(f"{id_key} uchun kanal ID yoki @username kiriting, taklif havolasi emas.")
+    url = os.environ.get(url_key, "").strip()
+    if not url and chat_id.startswith("@"):
+        url = f"https://t.me/{chat_id[1:]}"
+    if not url:
+        raise ValueError(f"{url_key}: yopiq kanal uchun taklif havolasini kiriting.")
+    return ((chat_id, url, label),)
+
+
+REQUIRED_CHANNEL = os.environ.get("SUBSCRIPTION_CHANNEL_ID", "").strip()
+# Empty SUBSCRIPTION_CHANNEL_ID = no subscription requirement.
+DEFAULT_REQUIRED_CHATS = _chat("SUBSCRIPTION_CHANNEL_ID", "SUBSCRIPTION_CHANNEL_URL", "Kanalga obuna bo‘lish")
 NAMANGAN_REQUIRED_CHATS = (
     *DEFAULT_REQUIRED_CHATS,
-    (NAMANGAN_GROUP, NAMANGAN_GROUP_URL, "Namangan guruhiga qo‘shilish"),
+    *_chat("NAMANGAN_SUBSCRIPTION_GROUP", "NAMANGAN_SUBSCRIPTION_GROUP_URL", "Namangan guruhiga qo‘shilish"),
 )
 
 
@@ -46,7 +57,7 @@ def required_chats_for_region(region: str | None):
 
 
 async def is_subscribed(
-    bot, user_id: int, chat_id: str = REQUIRED_CHANNEL
+    bot, user_id: int, chat_id: str
 ) -> bool | None:
     """Return True/False, or None when Telegram could not check membership."""
     try:
@@ -77,9 +88,9 @@ async def require_subscription(
     context,
     *,
     callback_data: str,
-    error_contact: str = "@WB_HUMO_TAXI",
+    error_contact: str = "",
 ) -> bool:
-    """Gate a form on the shared WB HUMO channel.
+    """Gate a form on the configured subscription channel(s).
 
     This function never changes user data.  Callers can therefore safely use
     it before collecting the first answer and decide which conversation state
@@ -93,9 +104,9 @@ async def require_subscription(
     keyboard = subscription_keyboard(callback_data, required_chats)
     message = update.effective_message
     required_label = (
-        "WB HUMO kanaliga va Namangan guruhiga"
+        "kanal va Namangan guruhiga"
         if len(required_chats) > 1
-        else "WB HUMO kanaliga"
+        else "kanalga"
     )
 
     if joined is None:
@@ -103,8 +114,8 @@ async def require_subscription(
             await update.callback_query.answer()
         await message.reply_text(
             "A’zolikni hozir tekshirib bo‘lmadi. Iltimos, birozdan keyin "
-            "«✅ Tekshirish» tugmasini qayta bosing. Muammo davom etsa, "
-            f"{error_contact} orqali bog‘laning.",
+            "«✅ Tekshirish» tugmasini qayta bosing."
+            + (f" Muammo davom etsa, {error_contact} orqali bog‘laning." if error_contact else ""),
             reply_markup=keyboard,
         )
         return False

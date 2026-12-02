@@ -15,7 +15,12 @@ LABELS = {
     "brand": "Brend guruhi",
     "spectre": "Spectre Energy guruhi",
     "archive": "Arxiv guruhi",
+    "application": "Yagona ariza guruhi (barcha arizalar, ikkala shahar)",
 }
+SINGLE_KEYS = {"application": "APPLICATION_GROUP"}
+SINGLE_CHECK_KEYS = {"application": "APPLICATION_GROUP",
+                     "incomplete": "INCOMPLETE_GROUP", "otherpark": "OTHER_PARK_GROUP"}
+OPTIONAL = ("driver2", "incomplete", "otherpark")
 
 
 async def check_routes(scope: str = "tashkent") -> int:
@@ -27,6 +32,7 @@ async def check_routes(scope: str = "tashkent") -> int:
     scoped_keys = {
         "tashkent": TASHKENT_KEYS,
         "namangan": NAMANGAN_KEYS,
+        "single": SINGLE_CHECK_KEYS,
         "all": {
             **{f"tashkent_{name}": key for name, key in TASHKENT_KEYS.items()},
             **{f"namangan_{name}": key for name, key in NAMANGAN_KEYS.items()},
@@ -35,7 +41,7 @@ async def check_routes(scope: str = "tashkent") -> int:
     routes = {name: destination(key) for name, key in scoped_keys.items()}
     failures = 0
     for name, value in routes.items():
-        if not value and name.endswith("driver2"):
+        if not value and name.endswith(OPTIONAL):
             continue
         try:
             validate(scoped_keys[name], value)
@@ -73,7 +79,7 @@ async def check_routes(scope: str = "tashkent") -> int:
                     failures += 1
             try:
                 from bot.subscription import required_chats_for_region
-                required = required_chats_for_region("namangan" if scope in ("namangan", "all") else "tashkent")
+                required = required_chats_for_region("namangan" if scope in ("namangan", "all", "single") else "tashkent")
                 for chat_id, _, _ in required:
                     channel_member = await bot.get_chat_member(chat_id, bot.id)
                     if channel_member.status not in ("administrator", "creator"):
@@ -101,11 +107,13 @@ def main(argv=None) -> int:
         "namangan", help="Namangan Spectre Energy guruhi ID sini kiritish yoki o'zgartirish"
     )
     namangan.add_argument("--spectre", help=LABELS["spectre"])
+    single = commands.add_parser("single", help="Barcha arizalar uchun bitta guruh ID sini kiritish")
+    single.add_argument("--application", help=LABELS["application"])
     commands.add_parser("show", help="Amaldagi IDlar va ularning manbasini ko'rish")
     check = commands.add_parser("check", help="Token, guruhlar va bot ruxsatlarini tekshirish")
     check.add_argument(
-        "--scope", choices=("tashkent", "namangan", "all"), default="tashkent",
-        help="Tekshiriladigan shahar (standart: tashkent)",
+        "--scope", choices=("single", "tashkent", "namangan", "all"), default="single",
+        help="Tekshiriladigan sozlama (standart: single — yagona guruh)",
     )
     args = parser.parse_args(argv)
     try:
@@ -114,11 +122,11 @@ def main(argv=None) -> int:
         if args.command == "show":
             local = read_settings()
             print(f"Sozlama fayli: {settings_path()}")
-            for key in (*TASHKENT_KEYS.values(), *NAMANGAN_KEYS.values()):
+            for key in ("APPLICATION_GROUP", *TASHKENT_KEYS.values(), *NAMANGAN_KEYS.values()):
                 source = "CMD/fayl" if key in local else "muhit"
                 print(f"{key}: {destination(key) or 'sozlanmagan'} ({source})")
             return 0
-        keys = TASHKENT_KEYS if args.command == "tashkent" else NAMANGAN_KEYS
+        keys = {"tashkent": TASHKENT_KEYS, "namangan": NAMANGAN_KEYS, "single": SINGLE_KEYS}[args.command]
         changes = {
             key: getattr(args, name) for name, key in keys.items()
             if getattr(args, name) is not None

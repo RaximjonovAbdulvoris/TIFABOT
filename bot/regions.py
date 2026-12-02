@@ -23,7 +23,17 @@ def clear_application(context) -> None:
         context.user_data["region"] = region
 
 
+def single_group() -> str:
+    """APPLICATION_GROUP: one group that receives every application type
+    from both cities. When it is set, the per-city groups are not used."""
+    return destination("APPLICATION_GROUP")
+
+
 def driver_groups(region: str) -> list[str]:
+    if region not in REGION_NAMES:
+        return []
+    if single := single_group():
+        return [single]
     if region == NAMANGAN:
         return [group for group in DRIVER_GROUPS if group]
     if region == TASHKENT:
@@ -33,6 +43,8 @@ def driver_groups(region: str) -> list[str]:
 
 
 def application_group(region: str, kind: str) -> str:
+    if region in REGION_NAMES and kind in ("brand", "spectre") and (single := single_group()):
+        return single
     if region == NAMANGAN and kind == "brand":
         return BRAND_GROUP
     if region == NAMANGAN and kind == "spectre":
@@ -44,8 +56,9 @@ def application_group(region: str, kind: str) -> str:
 
 
 def archive_group(region: str) -> str:
+    """One ARCHIVE_GROUP serves both cities unless a Tashkent override is set."""
     if region == NAMANGAN:
         return ARCHIVE_GROUP
     if region == TASHKENT:
-        return destination("TASHKENT_ARCHIVE_GROUP")
+        return destination("TASHKENT_ARCHIVE_GROUP") or (ARCHIVE_GROUP if single_group() else "")
     return ""

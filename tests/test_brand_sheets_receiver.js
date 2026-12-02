@@ -32,7 +32,7 @@ function sheet(rows) {
   };
   return result;
 }
-const tashkent = sheet([[], [...brandHeaders], ['EXAMPLE', 2026, 'White', 'EXAMPLE', '01A000AA', '998000000000', 'HUMO', '', 'EXAMPLE COMMENT']]);
+const tashkent = sheet([[], [...brandHeaders], ['EXAMPLE', 2026, 'White', 'EXAMPLE', '01A000AA', '998000000000', 'TIFA', '', 'EXAMPLE COMMENT']]);
 const namangan = sheet([[], [...brandHeaders], [...tashkent.rows[2]]]);
 const spectre = sheet([
   [' ', 'KUN/OY/YIL', 'ISM FAMILYA', 'TELEFON NO`MER', 'MOSHINA', 'DAVLAT RAQAMI'],
@@ -41,7 +41,7 @@ const spectre = sheet([
 ]);
 const context = {
   ContentService: {MimeType: {JSON: 'application/json'}, createTextOutput: text => ({setMimeType: () => JSON.parse(text)})},
-  PropertiesService: {getScriptProperties: () => ({getProperty: key => ({HUMO_SECRET: secret,
+  PropertiesService: {getScriptProperties: () => ({getProperty: key => ({SHEETS_SECRET: secret,
     BRAND_SPREADSHEET_ID: 'brand-book', SPECTRE_SPREADSHEET_ID: 'spectre-book'})[key]})},
   Utilities: {Charset: {UTF_8: 'utf8'}, DigestAlgorithm: {SHA_256: 'sha256'},
     computeHmacSha256Signature: (value, key) => [...crypto.createHmac('sha256', key).update(value).digest()],
@@ -54,7 +54,7 @@ const context = {
 };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('integrations/brand_sheets.gs', 'utf8'), context);
-function request(code = 'HM-000001', kind = 'brand', region = 'tashkent', age = 0) {
+function request(code = 'TF-000001', kind = 'brand', region = 'tashkent', age = 0) {
   const fields = {name: '=1+1', phone: '+998000000000', model: 'TEST', year: '2020', color: 'White', plate: '01A123BC'};
   const payload = Buffer.from(JSON.stringify({code, kind, region, created_at: '2026-01-01T10:00:00+05:00', fields})).toString('base64');
   const timestamp = String(Math.floor(Date.now() / 1000) - age);
@@ -69,31 +69,31 @@ assert.equal(tashkent.rows[3][0], 'TEST');
 assert.equal(tashkent.rows[3][1], 2020);
 assert.equal(tashkent.rows[3][3], "'=1+1");
 assert.equal(tashkent.rows[3][5], '998000000000');
-assert.equal(tashkent.rows[3][6], 'HUMO');
+assert.equal(tashkent.rows[3][6], 'TIFA');
 assert.equal(tashkent.rows[3][8], undefined);
 assert.equal(tashkent.rows[2][8], 'EXAMPLE COMMENT');
 assert.equal(context.doPost(request()).duplicate, true);
 assert.equal(tashkent.rows.length, 4);
-assert.equal(context.doPost(request('HM-000002', 'brand', 'namangan')).ok, true);
+assert.equal(context.doPost(request('TF-000002', 'brand', 'namangan')).ok, true);
 assert.equal(namangan.rows.length, 4);
-assert.equal(context.doPost(request('HM-000003', 'spectre', 'tashkent')).ok, true);
-assert.equal(context.doPost(request('HM-000004', 'spectre', 'namangan')).ok, true);
+assert.equal(context.doPost(request('TF-000003', 'spectre', 'tashkent')).ok, true);
+assert.equal(context.doPost(request('TF-000004', 'spectre', 'namangan')).ok, true);
 assert.equal(spectre.rows[3][0], 2);
 assert.equal(spectre.rows[4][0], 3);
 assert.equal(spectre.rows[2][7], 'Rang');
-assert.equal(context.doPost(request('HM-000005', 'brand', 'unknown')).ok, false);
-assert.equal(context.doPost(request('HM-000005', 'brand', 'tashkent', 600)).ok, false);
-const tampered = request('HM-000005');
+assert.equal(context.doPost(request('TF-000005', 'brand', 'unknown')).ok, false);
+assert.equal(context.doPost(request('TF-000005', 'brand', 'tashkent', 600)).ok, false);
+const tampered = request('TF-000005');
 const body = JSON.parse(tampered.postData.contents); body.signature = '0'.repeat(64);
 tampered.postData.contents = JSON.stringify(body);
 assert.equal(context.doPost(tampered).ok, false);
 // Lost response after committing values: same reserved row must be recovered.
 failAfterValues = true;
-assert.equal(context.doPost(request('HM-000006')).ok, false);
+assert.equal(context.doPost(request('TF-000006')).ok, false);
 const count = tashkent.rows.length;
-assert.equal(context.doPost(request('HM-000006')).ok, true);
+assert.equal(context.doPost(request('TF-000006')).ok, true);
 assert.equal(tashkent.rows.length, count);
-assert.equal(context.doPost(request('HM-000006')).duplicate, true);
+assert.equal(context.doPost(request('TF-000006')).duplicate, true);
 tashkent.rows[1][0] = 'Changed existing header';
-assert.equal(context.doPost(request('HM-000007')).ok, false);
+assert.equal(context.doPost(request('TF-000007')).ok, false);
 console.log('Receiver passed: regional routes, Spectre columns/counter, preserved comments/legend, signatures, duplicate/recovery checks.');

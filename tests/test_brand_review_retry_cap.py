@@ -15,7 +15,7 @@ class RetryCapTests(unittest.IsolatedAsyncioTestCase):
                 send_message=AsyncMock(side_effect=RuntimeError('blocked')),
                 delete_message=AsyncMock(side_effect=RuntimeError('gone')))
         context = N(bot_data={}, bot=bot, application=None)
-        review = brand_review.stage_review(context, {}, 'HM-000009', 'tashkent', -1001,
+        review = brand_review.stage_review(context, {}, 'TF-000009', 'tashkent', -1001,
                                            '<b>Ariza</b>', 2001)
         review.update(message_id=10, status='rejected')
         for _ in range(brand_review.MAX_SYNC_ATTEMPTS + 15):

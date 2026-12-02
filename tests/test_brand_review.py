@@ -18,9 +18,9 @@ class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
         review = brand_review.stage_review(context, {
             'b_name': 'Test', 'b_phone': '+998781138081', 'b_model': 'Cobalt',
             'b_year': '2020', 'b_color': 'Oq', 'b_plate': '01A123BC',
-        }, 'HM-000001', 'tashkent', -1001, '<b>Ariza</b>', 2001, kind=kind)
+        }, 'TF-000001', 'tashkent', -1001, '<b>Ariza</b>', 2001, kind=kind)
         review['message_id'] = 10
-        query = N(data='brand-review:approve:HM-000001',
+        query = N(data='brand-review:approve:TF-000001',
                   message=N(message_id=10, sender_chat=None), answer=AsyncMock())
         update = N(callback_query=query, effective_chat=N(id=-1001, type='supergroup'),
                    effective_user=N(id=7))
@@ -38,14 +38,14 @@ class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
         update.callback_query.message.message_id = 10
         await brand_review.on_review(update, context)
         self.assertEqual(review['status'], 'approved')
-        self.assertTrue(context.bot_data['brand_sheets_outbox']['HM-000001']['approved'])
+        self.assertTrue(context.bot_data['brand_sheets_outbox']['TF-000001']['approved'])
         context.bot.send_message.assert_not_awaited()
         await brand_review.on_review(update, context)
         context.bot.send_message.assert_not_awaited()
 
     async def test_rejection_deletes_post_and_never_exports(self):
         context, review, update = self.setup_review()
-        update.callback_query.data = 'brand-review:reject:HM-000001'
+        update.callback_query.data = 'brand-review:reject:TF-000001'
         await brand_review.on_review(update, context)
         self.assertEqual(review['status'], 'rejected')
         self.assertFalse(context.bot_data.get('brand_sheets_outbox'))
@@ -59,7 +59,7 @@ class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
             await brand_sheets.flush(context)
             send.assert_not_awaited()
             await brand_review.on_review(update, context)
-            self.assertEqual(context.bot_data['brand_sheets_outbox']['HM-000001']['payload']['kind'], 'spectre')
+            self.assertEqual(context.bot_data['brand_sheets_outbox']['TF-000001']['payload']['kind'], 'spectre')
             context.bot.send_message.assert_not_awaited()
             await brand_sheets.flush(context)
         self.assertEqual(review['status'], 'exported')
@@ -68,7 +68,7 @@ class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_spectre_rejection_removes_post_and_blocks_export(self):
         context, review, update = self.setup_review(kind='spectre')
-        update.callback_query.data = 'brand-review:reject:HM-000001'
+        update.callback_query.data = 'brand-review:reject:TF-000001'
         await brand_review.on_review(update, context)
         self.assertEqual(review['status'], 'rejected')
         self.assertFalse(context.bot_data.get('brand_sheets_outbox'))
@@ -93,7 +93,7 @@ class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
         review['group_id'] = '-2002'
         update.effective_chat.id = -2002
         await brand_review.on_review(update, context)
-        queued = context.bot_data['brand_sheets_outbox']['HM-000001']['payload']
+        queued = context.bot_data['brand_sheets_outbox']['TF-000001']['payload']
         self.assertEqual(queued['region'], 'namangan')
         with patch.object(brand_sheets, 'configuration', return_value=('url', 'secret')), \
              patch.object(brand_sheets, 'post_export', AsyncMock()) as send:
@@ -106,7 +106,7 @@ class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(brand_review, 'checkpoint', AsyncMock(return_value=False)):
             await brand_review.on_review(update, context)
         self.assertEqual(review['status'], 'pending')
-        self.assertNotIn('HM-000001', context.bot_data['brand_sheets_outbox'])
+        self.assertNotIn('TF-000001', context.bot_data['brand_sheets_outbox'])
         context.bot.send_message.assert_not_awaited()
 
     async def test_export_waits_until_approval_is_saved(self):

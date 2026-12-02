@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from bot.branding import BRAND_NAME
+
 CARDS = {
     'license_front': ('01', 'Haydovchilik guvohnomasi', 'Old tomoni', 'Seriya, raqam va amal qilish muddati ko‘rinsin.'),
     'tech_front': ('02', 'Texpasport', 'Old tomoni', 'Guvohnoma seriyasi va raqamini kesib yubormang.'),
@@ -27,7 +29,7 @@ def create_instruction_cards():
         image = Image.new('RGB', (1280, 800), '#091a2b')
         draw = ImageDraw.Draw(image)
         draw.rounded_rectangle((48, 48, 1232, 752), radius=30, outline='#294153', width=2)
-        draw.text((85, 85), 'WB HUMO', font=font(28), fill='#e4cc8c')
+        draw.text((85, 85), BRAND_NAME, font=font(28), fill='#e4cc8c')
         draw.text((1060, 80), f'{step}/{len(CARDS):02d}', font=font(28), fill='#8ba6b8')
         draw.text((85, 158), title, font=font(42), fill='#f5f5f0')
         draw.text((85, 220), side, font=font(26), fill='#64d5bd')

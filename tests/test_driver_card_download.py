@@ -12,7 +12,7 @@ from bot.fast_ocr import Word
 
 class CardTests(unittest.TestCase):
     def test_folder_name_cannot_escape_zip(self):
-        self.assertEqual(folder_name({'applicant_name': '../../Example/Person', 'code': 'HM-123456'}), 'ExamplePerson')
+        self.assertEqual(folder_name({'applicant_name': '../../Example/Person', 'code': 'TF-123456'}), 'ExamplePerson')
 
     def test_operator_fields_are_ordered_and_escaped(self):
         text = details({'values': {'surname': 'EXAMPLE', 'given_name': 'PERSON',
@@ -40,7 +40,7 @@ class DownloadTests(unittest.IsolatedAsyncioTestCase):
         bot = N(get_file=AsyncMock(side_effect=lambda fid: N(file_size=3,
             download_as_bytearray=AsyncMock(return_value=fid.encode()))),
             send_document=AsyncMock())
-        record = {'code': 'HM-123456', 'ocr_result': {'values': {'surname': 'EXAMPLE', 'given_name': 'PERSON'}}, 'media_albums': [
+        record = {'code': 'TF-123456', 'ocr_result': {'values': {'surname': 'EXAMPLE', 'given_name': 'PERSON'}}, 'media_albums': [
             {'name': 'main', 'photos': [{'file_id': 'one'}, {'file_id': 'two'}]},
             {'name': 'selfie', 'photos': [{'file_id': 'three'}]}]}
         await send_archive(bot, record, -100, 42)

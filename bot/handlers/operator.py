@@ -16,6 +16,8 @@ from bot.regions import archive_group, region_name
 from bot.presentation import button as styled_button, with_keyboard_fallback
 from bot.brand_cleanup import is_plain_application_message, remove_buttons_command
 
+from bot.branding import BRAND_NAME, support_line
+
 logger = logging.getLogger(__name__)
 
 # Process-local only: persistence must never turn an interrupted archive into
@@ -24,8 +26,8 @@ _ARCHIVES_IN_FLIGHT: set[tuple[int, int]] = set()
 
 READY_TEXT = (
     "✅ <b>Arizangiz bo‘yicha ish yakunlandi</b>\n\n"
-    "Murojaatingiz operator tomonidan ko‘rib chiqildi va yakunlandi.\n"
-    "Savollar uchun: +998 78 113-80-81."
+    "Murojaatingiz operator tomonidan ko‘rib chiqildi va yakunlandi."
+    + support_line()
 )
 
 
@@ -34,19 +36,19 @@ INCOMPLETE_TEXT = (
     "Arizangizni ko‘rib chiqdik. Yuborilgan hujjat rasmlarida kamchiliklar "
     "aniqlandi yoki ayrim ma’lumotlar aniq ko‘rinmayapti.\n\n"
     "Iltimos, bot menyusidagi «📝 Ulanish uchun Ariza» bo‘limi orqali arizani "
-    "qaytadan to‘ldirib, barcha so‘ralgan hujjat va avtomobil rasmlarini "
-    "to‘liq, tiniq va chetlari kesilmagan holda yuboring.\n\n"
-    "Savollaringiz bo‘lsa, biz bilan bog‘laning: +998 78 113-80-81."
+    "qaytadan to‘ldirib, barcha so‘ralgan hujjat rasmlarini "
+    "to‘liq, tiniq va chetlari kesilmagan holda yuboring."
+    + support_line("Savollaringiz bo‘lsa, biz bilan bog‘laning")
 )
 OTHER_PARK_TEXT = (
     "🚕 <b>Arizangiz bo‘yicha ma’lumot</b>\n\n"
     "Arizangizni ko‘rib chiqdik. Siz boshqa taksopark orqali ro‘yxatdan "
-    "o‘tganingiz sababli hozircha sizni WB HUMO taksoparki bazasiga "
+    f"o‘tganingiz sababli hozircha sizni {BRAND_NAME} bazasiga "
     "qo‘sha olmadik.\n\n"
     "Iltimos, ro‘yxatdan o‘tgan taksoparkingiz bilan bog‘lanib, "
-    "WB HUMO taksoparkiga o‘tish masalasini hal qiling. "
-    "Shundan so‘ng biz bilan bog‘lanishingiz mumkin.\n\n"
-    "Yordam uchun: +998 78 113-80-81."
+    f"{BRAND_NAME}ga o‘tish masalasini hal qiling. "
+    "Shundan so‘ng biz bilan bog‘lanishingiz mumkin."
+    + support_line("Yordam uchun")
 )
 
 
@@ -75,7 +77,7 @@ def _comment_only_keyboard(applicant_user_id: int):
 
 
 def is_review_record(record: dict) -> bool:
-    """Recognize both current and migrated NAMANTOSH review queue records."""
+    """Recognize both current and older review queue records."""
     return record.get('queue_kind') in ('incomplete', 'otherpark') or record.get('queue_stage') in ('incomplete', 'other')
 
 
@@ -616,7 +618,7 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
     if len(parts) != 3 or parts[0] != "op":
         return
     action, applicant_id_str = parts[1], parts[2]
-    if action == "other":  # Older NAMANTOSH keyboards used this callback.
+    if action == "other":  # Older keyboards used this callback.
         action = "otherpark"
     try:
         applicant_id = int(applicant_id_str)
@@ -846,7 +848,7 @@ async def on_operator_text_in_group(update: Update, context: ContextTypes.DEFAUL
         sent = await context.bot.send_message(
             chat_id=applicant_id,
             text=(
-                f"💬 <b>WB HUMO — operator izohi</b>\n"
+                f"💬 <b>{h(BRAND_NAME)} — operator izohi</b>\n"
                 f"📍 <b>{h(_branch(record))}</b>\n\n{h(text)}"
             ),
             parse_mode="HTML",

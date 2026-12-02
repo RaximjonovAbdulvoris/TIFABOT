@@ -37,7 +37,7 @@ class QueueMoveTests(unittest.IsolatedAsyncioTestCase):
         media=albums()
         key=operator.register_application(ctx,applicant_id=9,region='namangan',kind='driver',
              group_chat_id=100,photo_msg_ids=[i for a in media for i in a['source_message_ids']],
-             kb_msg_id=20,media_albums=media,code='HM-000023')
+             kb_msg_id=20,media_albums=media,code='TF-000023')
         return bot,ctx,key,Message(20)
 
     def query(self,action,msg,chat):
@@ -74,7 +74,7 @@ class QueueMoveTests(unittest.IsolatedAsyncioTestCase):
             bot,ctx,key,child_key,child=await self.move(action)
             self.assertNotIn(key,ctx.bot_data['applications'])
             self.assertEqual(child['group_chat_id'],chat)
-            self.assertEqual(child['code'],'HM-000023')
+            self.assertEqual(child['code'],'TF-000023')
             self.assertEqual(child['region'],'namangan')
             self.assertEqual(child['queue_kind'],action)
             self.assertEqual(len(child['photo_msg_ids']),12)
@@ -196,7 +196,7 @@ class EmojiPackTests(unittest.IsolatedAsyncioTestCase):
         assets=[N(emoji='✅',custom_emoji_id='123'),N(emoji='🗑',custom_emoji_id='456')]
         app=N(bot=N(get_sticker_set=AsyncMock(return_value=N(stickers=assets))),bot_data={})
         await presentation.load_emoji_packs(app)
-        self.assertEqual(app.bot.get_sticker_set.await_count,7)
+        self.assertEqual(app.bot.get_sticker_set.await_count,len(presentation.PACK_NAMES))
         with patch.dict(os.environ,{'PREMIUM_ICON_READY':''}):
             self.assertNotIn('icon_custom_emoji_id', presentation.button('✅ Tayyor',action='x',icon='READY').api_kwargs)
         self.assertEqual(app.bot_data['premium_pack_icons']['DELETE'],'456')

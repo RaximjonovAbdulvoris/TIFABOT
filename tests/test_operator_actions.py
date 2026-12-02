@@ -60,7 +60,6 @@ class OperatorActionTests(unittest.IsolatedAsyncioTestCase):
             await operator.on_operator_button(query,ctx)
             self.assertEqual(len(bot.sent),1)
             self.assertEqual(bot.sent[0]['chat_id'],9)
-            self.assertIn('+998 78 113-80-81',bot.sent[0]['text'])
             self.assertIn('Toshkent shahri',bot.sent[0]['text'])
             self.assertEqual(len(bot.deletes),4)
             self.assertNotIn(key,ctx.bot_data['applications'])

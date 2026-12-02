@@ -74,4 +74,4 @@ visual_templates/
 
 # Passphrase-encrypted operational backups
 *.enc
-humobot-backups/
+tifabot-backups/

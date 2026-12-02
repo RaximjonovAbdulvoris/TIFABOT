@@ -36,7 +36,7 @@ fi
 SERVICE_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
 cat > "$SERVICE_FILE" <<EOF
 [Unit]
-Description=TIFABOT (WB HUMO TAXI) Telegram bot
+Description=TIFABOT Telegram bot
 Wants=network-online.target
 After=network-online.target
 StartLimitIntervalSec=0

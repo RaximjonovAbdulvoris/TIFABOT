@@ -9,7 +9,7 @@ from cryptography.fernet import Fernet
 from telegram.ext import PicklePersistence
 from telegram.ext._picklepersistence import _BotPickler, _BotUnpickler
 
-MAGIC = b'HUMOENC1\n'
+MAGIC = b'TIFAENC1\n'
 
 
 class SecurePersistence(PicklePersistence):

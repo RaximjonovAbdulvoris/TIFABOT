@@ -28,10 +28,10 @@ TEMPLATE_NAMES = [
 
 async def warmup_templates(app: Application) -> None:
     """Pre-upload templates and cache file_ids."""
-    warmup_chat = next((group for group in DRIVER_GROUPS if group), None)
-    if not warmup_chat:
-        from bot.route_settings import destination
-        warmup_chat = destination("TASHKENT_DRIVER_GROUP_1") or None
+    from bot.route_settings import destination
+    warmup_chat = (destination("APPLICATION_GROUP")
+                   or next((group for group in DRIVER_GROUPS if group), None)
+                   or destination("TASHKENT_DRIVER_GROUP_1") or None)
     if not warmup_chat:
         logger.warning("warmup: no driver group configured, skipping")
         return
