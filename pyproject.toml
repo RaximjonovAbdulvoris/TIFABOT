@@ -1,6 +1,6 @@
 [project]
 name = "tifabot"
-version = "2.0.0"
+version = "2.1.0"
 description = "TIFABOT: taxi park Telegram bot for driver, Brend and Spectre applications (Tashkent, Namangan)"
 readme = "README.md"
 requires-python = ">=3.11"

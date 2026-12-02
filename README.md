@@ -13,8 +13,8 @@ Spectre Energy arizalari (Toshkent va Namangan). Tuzilish va ma'lumot oqimi:
   davlat raqami. Admin guruhda tasdiqlaydi yoki rad etadi; tasdiqlanganlari
   ixtiyoriy ravishda Google Sheetsga yoziladi.
 - Barcha arizalar bitta guruhga tushadi (`APPLICATION_GROUP`).
-- Haydovchi arizasi tugmalari: Tayyor (arxivlash), Jarayonda, Chala rasm,
-  Boshqa park, O'chirish, ZIP yuklab olish.
+- Haydovchi arizasi tugmalari: ✅ Tayyor (arxivga ko'chirish), Jarayonda,
+  📦 ZIP yuklab olish.
 - Hujjatlardan ma'lumotni faqat serverning o'zida o'qish (OCR), bulutli AI yo'q.
 - Shifrlangan holat fayli, uzilishdan keyin davom etadigan yuborish va ko'chirish.
 
@@ -40,7 +40,7 @@ venv/bin/python -m bot.configure single --application=-1001234567890
 venv/bin/python -m bot.configure check --scope single
 ```
 
-Bot ariza guruhi, arxiv va navbat guruhlarida administrator bo'lishi va
+Bot ariza guruhi va arxiv guruhida administrator bo'lishi va
 xabarlarni o'chirish huquqiga ega bo'lishi kerak. Obuna kanali ixtiyoriy:
 `SUBSCRIPTION_CHANNEL_ID` bo'sh bo'lsa, obuna talab qilinmaydi. Yopiq kanal
 uchun raqamli ID va `SUBSCRIPTION_CHANNEL_URL` taklif havolasini kiriting.

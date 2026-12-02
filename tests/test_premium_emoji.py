@@ -146,9 +146,8 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
         active = build_operator_keyboard(42, in_progress=True)
         self.assertEqual(inactive.inline_keyboard[0][1].api_kwargs['icon_custom_emoji_id'], '222')
         self.assertEqual(active.inline_keyboard[0][1].api_kwargs['icon_custom_emoji_id'], '111')
-        self.assertEqual(inactive.inline_keyboard[1][0].api_kwargs['icon_custom_emoji_id'], '333')
-        self.assertEqual(inactive.inline_keyboard[1][1].api_kwargs['icon_custom_emoji_id'], '444')
-        self.assertEqual(inactive.inline_keyboard[2][0].api_kwargs['icon_custom_emoji_id'], '555')
+        self.assertEqual(len(inactive.inline_keyboard), 2)
+        self.assertNotIn('icon_custom_emoji_id', inactive.inline_keyboard[1][0].api_kwargs)
         self.assertIn('✅', inactive.inline_keyboard[0][0].text)
 
     def test_button_click_data_survives_premium_render(self):

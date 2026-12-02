@@ -140,8 +140,6 @@ async def load_emoji_packs(application):
     preferred = {
         'READY': ('✔️', '✔'),
         'PROGRESS_ACTIVE': ('🟡',), 'PROGRESS_IDLE': ('🔴',),
-        'INCOMPLETE': ('📷',), 'OTHERPARK': ('🚕', '🚗'),
-        'DELETE': ('🗑',),
         'BRAND': ('🎨', '🚗'),
         'CONTACT': ('📱', '☎'), 'LOCATION': ('📍', '🗺', '🏢'),
         'APPLICATION': ('📝', '📄'), 'DOCUMENT': ('📄', '🪪'),
@@ -167,9 +165,6 @@ async def load_emoji_packs(application):
         'READY': ('NewsEmoji',),
         'PROGRESS_ACTIVE': (STATUS_PACK, 'ApplicationEmoji'),
         'PROGRESS_IDLE': (STATUS_PACK, 'ApplicationEmoji'),
-        'INCOMPLETE': (STATUS_PACK, 'IslomjonAnimeEmoji', 'ApplicationEmoji', 'NewsEmoji'),
-        'OTHERPARK': (STATUS_PACK, 'FinanceEmoji', 'IslomjonAnimeEmoji'),
-        'DELETE': (STATUS_PACK, 'ApplicationEmoji'),
         'BRAND': ('FinanceEmoji', 'IslomjonAnimeEmoji'),
         'CONTACT': ('IslomjonAnimeEmoji', 'NewsEmoji'),
         'APPLICATION': ('ApplicationEmoji', 'IslomjonAnimeEmoji', 'NewsEmoji'),

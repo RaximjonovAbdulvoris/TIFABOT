@@ -307,4 +307,4 @@ class OperatorSafetyTests(unittest.IsolatedAsyncioTestCase):
         await operator.on_operator_button(_update("op:comment:9", message, user_id=77), context)
         self.assertFalse(context.bot_data.get("pending_comments"))
         self.assertEqual(bot.sent, [])
-        self.assertIn("Chala rasm", message.replies[-1])
+        self.assertIn("Izoh berish", message.replies[-1])

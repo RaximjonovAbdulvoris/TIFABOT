@@ -122,9 +122,6 @@ def _button_icon(label):
             return premium_id(emoji) or _PACK_ICONS.get(
                 'READY' if emoji == '✅' else
                 'PROGRESS' if emoji in ('🟡', '🔴', '⏳', '🔄') else
-                'INCOMPLETE' if emoji in ('📄', '📷', '📝', '🪪') else
-                'OTHERPARK' if emoji in ('🚕', '🚗', '🚘') else
-                'DELETE' if emoji in ('🗑', '❌') else
                 'LOCATION' if emoji in ('📍', '🗺') else ''
             )
     return None

@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 # Process-local only: persistence must never turn an interrupted archive into
 # a permanently locked application after a restart.
 _ARCHIVES_IN_FLIGHT: set[tuple[int, int]] = set()
+REMOVED_ACTIONS = ("incomplete", "otherpark", "other", "delete")
 
 READY_TEXT = (
     "✅ <b>Arizangiz bo‘yicha ish yakunlandi</b>\n\n"
@@ -31,43 +32,23 @@ READY_TEXT = (
 )
 
 
-INCOMPLETE_TEXT = (
-    "📄 <b>Hujjatlarni qayta yuborishingizni so‘raymiz</b>\n\n"
-    "Arizangizni ko‘rib chiqdik. Yuborilgan hujjat rasmlarida kamchiliklar "
-    "aniqlandi yoki ayrim ma’lumotlar aniq ko‘rinmayapti.\n\n"
-    "Iltimos, bot menyusidagi «📝 Ulanish uchun Ariza» bo‘limi orqali arizani "
-    "qaytadan to‘ldirib, barcha so‘ralgan hujjat rasmlarini "
-    "to‘liq, tiniq va chetlari kesilmagan holda yuboring."
-    + support_line("Savollaringiz bo‘lsa, biz bilan bog‘laning")
-)
-OTHER_PARK_TEXT = (
-    "🚕 <b>Arizangiz bo‘yicha ma’lumot</b>\n\n"
-    "Arizangizni ko‘rib chiqdik. Siz boshqa taksopark orqali ro‘yxatdan "
-    f"o‘tganingiz sababli hozircha sizni {BRAND_NAME} bazasiga "
-    "qo‘sha olmadik.\n\n"
-    "Iltimos, ro‘yxatdan o‘tgan taksoparkingiz bilan bog‘lanib, "
-    f"{BRAND_NAME}ga o‘tish masalasini hal qiling. "
-    "Shundan so‘ng biz bilan bog‘lanishingiz mumkin."
-    + support_line("Yordam uchun")
-)
-
-
 def build_operator_keyboard(
     applicant_user_id: int, in_progress: bool = False, review: bool = False
 ) -> InlineKeyboardMarkup:
+    """Driver card controls: Ready, Progress and ZIP download.
+
+    ``review`` is accepted for compatibility with older stored records.
+    """
     def button(label, action):
-        style = {"ready": "success", "delete": "danger"}.get(action, "primary")
+        style = {"ready": "success"}.get(action, "primary")
         icon = ('PROGRESS_ACTIVE' if in_progress else 'PROGRESS_IDLE') if action == 'progress' else action.upper()
         return styled_button(label, action=f"op:{action}:{applicant_user_id}",
                              style=style, icon=icon)
-    rows = [[button("✅ Tayyor", "ready"),
-             button("Jarayonda (faol) 🟡" if in_progress else "Jarayonda (bo‘sh) 🔴", "progress")]]
-    if not review:
-        rows.append([button("📷 Chala rasm", "incomplete"), button("🚕 Boshqa park", "otherpark")])
-    rows.append([button("🗑 O‘chirish", "delete")])
-    if not review:
-        rows.append([button("📦 Hujjatlarni yuklab olish", "download")])
-    return InlineKeyboardMarkup(rows)
+    return InlineKeyboardMarkup([
+        [button("✅ Tayyor", "ready"),
+         button("Jarayonda (faol) 🟡" if in_progress else "Jarayonda (bo‘sh) 🔴", "progress")],
+        [button("📦 Hujjatlarni yuklab olish", "download")],
+    ])
 
 
 
@@ -613,13 +594,16 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
     query = update.callback_query
     if not query or not query.data or not query.message:
         return
-    await query.answer()
     parts = query.data.split(":", 2)
     if len(parts) != 3 or parts[0] != "op":
+        await query.answer()
         return
     action, applicant_id_str = parts[1], parts[2]
-    if action == "other":  # Older keyboards used this callback.
-        action = "otherpark"
+    if action in REMOVED_ACTIONS:
+        # «Chala rasm», «Boshqa park» and «O‘chirish» were removed.
+        await query.answer("Bu amal endi mavjud emas.", show_alert=True)
+        return
+    await query.answer()
     try:
         applicant_id = int(applicant_id_str)
     except ValueError:
@@ -667,7 +651,7 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
         )
         return
 
-    if action in ("ready", "progress", "incomplete", "otherpark", "delete", "download") and resolved is None:
+    if action in ("ready", "progress", "download") and resolved is None:
         await query.message.reply_text(
             "⚠️ Bu tugma boshqa yoki eski arizaga tegishli. Ariza o‘zgartirilmadi."
         )
@@ -680,29 +664,6 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
         return
     if membership.status not in ("administrator", "creator"):
         await query.message.reply_text("Bu tugmalar faqat guruh administratorlari uchun.")
-        return
-
-    if resolved is not None:
-        key, record = resolved
-        if record.get('transfer_source_key'):
-            from bot.queue_moves import finish_source_cleanup
-            if not await finish_source_cleanup(context, record):
-                await query.message.reply_text("Asl guruhdagi arizani tozalash tugamadi. Botning o‘chirish huquqini tekshiring va qayta bosing.")
-                return
-        transfer = record.get('_transfer')
-        if transfer and action != transfer['action']:
-            await query.message.reply_text("Ariza boshqa guruhga ko‘chirilmoqda. Ko‘chirish tugmasini qayta bosing.")
-            return
-
-    if action in ("incomplete", "otherpark"):
-        key, record = resolved
-        if is_review_record(record):
-            await query.message.reply_text("Bu guruhda Tayyor, O‘chirish va Jarayonda amallari mavjud.")
-            return
-        from bot.queue_moves import move_to_review
-        result, detail = await move_to_review(context, key, record, action)
-        if not result:
-            await query.message.reply_text(detail)
         return
 
     if action == 'download':
@@ -718,15 +679,6 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
         except Exception as error:
             logger.warning('Application ZIP unavailable (%s)', type(error).__name__)
             await query.message.reply_text('⚠️ Hujjatlarni ZIPga yig‘ib bo‘lmadi. Birozdan keyin qayta bosing.')
-        return
-
-    if action == "delete":
-        key, record = resolved
-        if not await _delete_operator_application(context, key, record):
-            await query.message.reply_text(
-                "⚠️ Ayrim xabarlarni o‘chirib bo‘lmadi. Bot ruxsatlarini tekshiring. "
-                "Qolgan xabarlar uchun «O‘chirish»ni qayta bosishingiz mumkin."
-            )
         return
 
     if action == "ready":
@@ -809,7 +761,7 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
 
     if action == "comment":
         await query.message.reply_text(
-            "«Izoh berish» o‘rniga endi «Chala rasm» va «Boshqa park» tugmalaridan foydalaning."
+            "«Izoh berish» tugmasi o‘chirilgan."
         )
         if resolved:
             key, record = resolved

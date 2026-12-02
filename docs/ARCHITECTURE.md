@@ -42,7 +42,7 @@ bot/
     operator.py         operator tugmalari, arxiv, izoh/javob relay
   brand_review.py       Brend/Spectre uchun "Tasdiqlansin / To'g'ri kelmadi"
   brand_sheets.py       tasdiqlangan arizalarni Google Sheetsga navbat bilan yuborish
-  queue_moves.py        "Chala rasm" / "Boshqa park" guruhlariga xavfsiz ko'chirish
+  queue_moves.py        holatni saqlash (checkpoint) qaytarib bo'lmaydigan amallardan oldin
   background_ocr.py     OCR navbati, qayta urinish, operator kartasini yangilash
   document_ocr.py, fast_ocr.py, neural_ocr*.py, ocr_sandbox.py   OCR dvigatellari
   application_download.py  arizani ZIP qilib yuborish
@@ -79,8 +79,6 @@ Barcha arizalar bitta guruhga (`APPLICATION_GROUP`) tushadi.
 
 - ✅ Tayyor — arxiv guruhiga nusxalaydi, tasdiqlangach asl xabarlarni o'chiradi, arizachiga xabar beradi.
 - 🔴/🟡 Jarayonda — holatni almashtiradi.
-- 📷 Chala rasm / 🚕 Boshqa park — arizani alohida navbat guruhiga ko'chiradi, keyin arizachiga tayyor matn yuboradi.
-- 🗑 O'chirish — faqat shu ariza xabarlarini o'chiradi.
 - 📦 Hujjatlarni yuklab olish — rasmlarni ZIP qilib yuboradi.
 
 Har bir qadam "checkpoint" bilan saqlanadi: nusxa tasdiqlanmaguncha asl xabar

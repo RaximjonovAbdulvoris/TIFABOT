@@ -17,9 +17,7 @@ NAMANGAN_KEYS = {
     "spectre": "NAMANGAN_SPECTRE_GROUP",
 }
 
-QUEUE_KEYS = {prefix + key for prefix in ("", "TASHKENT_", "NAMANGAN_")
-              for key in ("INCOMPLETE_GROUP", "OTHER_PARK_GROUP")}
-ROUTE_KEYS = {"APPLICATION_GROUP", *TASHKENT_KEYS.values(), *NAMANGAN_KEYS.values(), *QUEUE_KEYS}
+ROUTE_KEYS = {"APPLICATION_GROUP", *TASHKENT_KEYS.values(), *NAMANGAN_KEYS.values()}
 
 
 def settings_path() -> Path:

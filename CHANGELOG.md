@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0
+- Haydovchi arizasidan «📷 Chala rasm», «🚕 Boshqa park» va «🗑 O‘chirish»
+  tugmalari olib tashlandi. Qolgan tugmalar: ✅ Tayyor, Jarayonda, 📦 ZIP.
+  `INCOMPLETE_GROUP` / `OTHER_PARK_GROUP` sozlamalari endi kerak emas.
+
 ## 2.0.0
 - Barcha arizalar (Ulanish, Brend, Spectre; ikkala shahar) bitta
   `APPLICATION_GROUP` guruhiga tushadi; arxiv ham bitta (`ARCHIVE_GROUP`).

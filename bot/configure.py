@@ -18,9 +18,8 @@ LABELS = {
     "application": "Yagona ariza guruhi (barcha arizalar, ikkala shahar)",
 }
 SINGLE_KEYS = {"application": "APPLICATION_GROUP"}
-SINGLE_CHECK_KEYS = {"application": "APPLICATION_GROUP",
-                     "incomplete": "INCOMPLETE_GROUP", "otherpark": "OTHER_PARK_GROUP"}
-OPTIONAL = ("driver2", "incomplete", "otherpark")
+SINGLE_CHECK_KEYS = {"application": "APPLICATION_GROUP"}
+OPTIONAL = ("driver2",)
 
 
 async def check_routes(scope: str = "tashkent") -> int:
