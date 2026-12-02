@@ -13,6 +13,11 @@ Spectre Energy arizalari (Toshkent va Namangan). Tuzilish va ma'lumot oqimi:
   davlat raqami. Admin guruhda tasdiqlaydi yoki rad etadi; tasdiqlanganlari
   ixtiyoriy ravishda Google Sheetsga yoziladi.
 - Barcha arizalar bitta guruhga tushadi (`APPLICATION_GROUP`).
+- `BRAND_APPLICATION_GROUP` va `SPECTRE_APPLICATION_GROUP` kiritilsa,
+  ikkala shaharning arizalari turiga mos alohida guruhga boradi.
+- **Konkurs🎁**: Toshkent/Namangan tugmasi → ism-familiya → telefon →
+  faqat `100` tugmasi → sana (`kun.oy.yil`). `KONKURS_GROUP` ga oddiy matn
+  yuboriladi; tasdiqlash tugmalari va Google Sheets eksporti yo'q.
 - Haydovchi arizasi tugmalari: ✅ Tayyor (arxivga ko'chirish), Jarayonda,
   📦 ZIP yuklab olish.
 - Hujjatlardan ma'lumotni faqat serverning o'zida o'qish (OCR), bulutli AI yo'q.
@@ -39,6 +44,9 @@ Guruhni terminaldan ham sozlash mumkin:
 venv/bin/python -m bot.configure single --application=-1001234567890
 venv/bin/python -m bot.configure check --scope single
 ```
+
+Turlarni ajratish uchun `single` buyrug'iga `--brand=-ID`, `--spectre=-ID`,
+`--konkurs=-ID`, `--archive=-ID` parametrlarini ham qo'shing.
 
 Bot ariza guruhi va arxiv guruhida administrator bo'lishi va
 xabarlarni o'chirish huquqiga ega bo'lishi kerak. Obuna kanali ixtiyoriy:

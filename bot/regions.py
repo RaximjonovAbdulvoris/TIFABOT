@@ -43,6 +43,12 @@ def driver_groups(region: str) -> list[str]:
 
 
 def application_group(region: str, kind: str) -> str:
+    if region not in REGION_NAMES:
+        return ""
+    shared_key = {"brand": "BRAND_APPLICATION_GROUP", "spectre": "SPECTRE_APPLICATION_GROUP",
+                  "konkurs": "KONKURS_GROUP"}.get(kind)
+    if shared_key and (shared := destination(shared_key)):
+        return shared
     if region in REGION_NAMES and kind in ("brand", "spectre") and (single := single_group()):
         return single
     if region == NAMANGAN and kind == "brand":
@@ -57,6 +63,8 @@ def application_group(region: str, kind: str) -> str:
 
 def archive_group(region: str) -> str:
     """One ARCHIVE_GROUP serves both cities unless a Tashkent override is set."""
+    if region in REGION_NAMES and (shared := destination("ARCHIVE_GROUP")):
+        return shared
     if region == NAMANGAN:
         return ARCHIVE_GROUP
     if region == TASHKENT:

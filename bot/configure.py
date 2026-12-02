@@ -17,8 +17,11 @@ LABELS = {
     "archive": "Arxiv guruhi",
     "application": "Yagona ariza guruhi (barcha arizalar, ikkala shahar)",
 }
-SINGLE_KEYS = {"application": "APPLICATION_GROUP"}
-SINGLE_CHECK_KEYS = {"application": "APPLICATION_GROUP"}
+LABELS["konkurs"] = "Konkurs guruhi"
+SINGLE_KEYS = {"application": "APPLICATION_GROUP", "brand": "BRAND_APPLICATION_GROUP",
+               "spectre": "SPECTRE_APPLICATION_GROUP", "konkurs": "KONKURS_GROUP",
+               "archive": "ARCHIVE_GROUP"}
+SINGLE_CHECK_KEYS = SINGLE_KEYS
 OPTIONAL = ("driver2",)
 
 
@@ -40,6 +43,8 @@ async def check_routes(scope: str = "tashkent") -> int:
     routes = {name: destination(key) for name, key in scoped_keys.items()}
     failures = 0
     for name, value in routes.items():
+        if scope == "single" and name != "application" and not value:
+            continue
         if not value and name.endswith(OPTIONAL):
             continue
         try:
@@ -107,7 +112,8 @@ def main(argv=None) -> int:
     )
     namangan.add_argument("--spectre", help=LABELS["spectre"])
     single = commands.add_parser("single", help="Barcha arizalar uchun bitta guruh ID sini kiritish")
-    single.add_argument("--application", help=LABELS["application"])
+    for name in SINGLE_KEYS:
+        single.add_argument(f"--{name}", help=LABELS[name])
     commands.add_parser("show", help="Amaldagi IDlar va ularning manbasini ko'rish")
     check = commands.add_parser("check", help="Token, guruhlar va bot ruxsatlarini tekshirish")
     check.add_argument(
@@ -121,7 +127,7 @@ def main(argv=None) -> int:
         if args.command == "show":
             local = read_settings()
             print(f"Sozlama fayli: {settings_path()}")
-            for key in ("APPLICATION_GROUP", *TASHKENT_KEYS.values(), *NAMANGAN_KEYS.values()):
+            for key in dict.fromkeys((*SINGLE_KEYS.values(), *TASHKENT_KEYS.values(), *NAMANGAN_KEYS.values())):
                 source = "CMD/fayl" if key in local else "muhit"
                 print(f"{key}: {destination(key) or 'sozlanmagan'} ({source})")
             return 0
@@ -141,6 +147,8 @@ def main(argv=None) -> int:
                 changes[key] = ""
         # Validate the complete effective setup before saving any change.
         for name, key in keys.items():
+            if args.command == "single" and name != "application" and not changes.get(key, destination(key)):
+                continue
             validate(key, changes.get(key, destination(key)))
         save_settings(changes)
         print(f"Saqlandi: {settings_path()}")
