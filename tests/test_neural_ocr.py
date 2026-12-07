@@ -148,6 +148,28 @@ class NeuralOCRTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wait.call_args.kwargs['timeout'], 40)
 
 class LicenceIdentityTests(unittest.TestCase):
+    def test_registration_exact_truncated_prefix_does_not_veto_three_full_reads(self):
+        from bot.neural_ocr_worker import refine_registration
+        from PIL import Image
+        from unittest.mock import Mock
+        box = [[10, 10], [180, 10], [180, 45], [10, 45]]
+        candidate = row('ABC1234567', x=650, y=820, width=140, height=30)
+        image = Image.new('RGB', (960, 1280))
+        def engine(readings):
+            return Mock(side_effect=[([(box, text, .99)], None) for text in readings])
+        self.assertEqual(refine_registration(engine([
+            'ABC123456', 'ABC1234567', 'ABC1234567', 'ABC1234567',
+        ]), image, [candidate]), 'ABC1234567')
+        self.assertIsNone(refine_registration(engine([
+            'ABC123456', 'ABC123456', 'ABC1234567', 'ABC1234567',
+        ]), image, [candidate]))
+        self.assertIsNone(refine_registration(engine([
+            'ABC123459', 'ABC1234567', 'ABC1234567', 'ABC1234567',
+        ]), image, [candidate]))
+        self.assertIsNone(refine_registration(engine([
+            'ABC1234568', 'ABC1234567', 'ABC1234567', 'ABC1234567',
+        ]), image, [candidate]))
+
     def test_registration_disagreement_on_hologram_is_not_exported(self):
         from bot.neural_ocr_worker import refine_registration
         from PIL import Image

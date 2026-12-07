@@ -205,7 +205,9 @@ def refine_registration(engine, image, words):
     """Confirm the certificate series around its detected text box.
 
     Holograms can make a final digit look plausible but different. Any
-    disagreement is left empty instead of quietly choosing a majority.
+    disagreement between complete codes is left empty. An exact prefix that
+    lost only the last digit is an incomplete read, not a second full code;
+    it never supplies a value or counts toward the three confirmations.
     """
     import numpy as np
     candidates = [word for word in words if word.confidence >= 90
@@ -214,6 +216,7 @@ def refine_registration(engine, image, words):
     if len(candidates) != 1:
         return None
     word = candidates[0]
+    expected = normalize({'vehicle_registration': word.text})['vehicle_registration']
     margin = max(12, int(word.height * 2))
     crop = image.crop((max(0, int(word.left) - margin),
                        max(0, int(word.top) - margin),
@@ -228,6 +231,12 @@ def refine_registration(engine, image, words):
         matches = {normalize({'vehicle_registration': match[1]})['vehicle_registration']
                    for _, text, confidence in rows or [] if confidence >= .90
                    for match in [re.fullmatch(SERIAL, text.strip().upper())] if match}
+        # On seven-digit certificate numbers, inversion over a hologram may
+        # drop the final digit while reporting high confidence. Require the
+        # full-frame code plus at least three complete crop readings. Do not
+        # repair a different digit, a longer number, or another short code.
+        if expected and re.fullmatch(r'[A-Z]{2,3}[0-9]{7}', expected):
+            matches.discard(expected[:-1])
         readings.append(next(iter(matches)) if len(matches) == 1 else None)
     return unanimous(readings)
 
