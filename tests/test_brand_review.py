@@ -10,6 +10,12 @@ from bot import brand_review, brand_sheets
 
 
 class BrandReviewTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        # Preserve coverage for dormant legacy helpers; production is group-only.
+        enabled = patch('bot.brand_sheets.SHEETS_ENABLED', True)
+        enabled.start()
+        self.addCleanup(enabled.stop)
+
     def setup_review(self, member='administrator', kind='brand'):
         bot = N(get_chat_member=AsyncMock(return_value=N(status=member)),
                 edit_message_text=AsyncMock(), send_message=AsyncMock(),

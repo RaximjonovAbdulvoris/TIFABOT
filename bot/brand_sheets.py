@@ -17,6 +17,9 @@ import httpx
 logger = logging.getLogger(__name__)
 _LOCKS = WeakKeyDictionary()
 
+# TIFA receives applications in Telegram only, including after a restart.
+SHEETS_ENABLED = False
+
 
 
 def configuration():
@@ -47,6 +50,8 @@ def normalize_payload(payload):
 
 
 def enqueue(context, data, user, code, region, kind='brand', approved=False):
+    if not SHEETS_ENABLED:
+        return
     if kind not in ('brand', 'spectre'):
         raise ValueError('Unknown export kind')
     if not approved:
@@ -76,6 +81,8 @@ def signed(payload, secret, timestamp=None):
 
 
 async def post_export(client, url, secret, payload):
+    if not SHEETS_ENABLED:
+        return
     response = await client.post(url, json=signed(payload, secret))
     # Google ContentService redirects only its result. Never resend applicant
     # data/signatures to the redirect target or forward any credentials.
@@ -91,6 +98,8 @@ async def post_export(client, url, secret, payload):
 
 
 async def flush(context):
+    if not SHEETS_ENABLED:
+        return
     try:
         config = configuration()
     except ValueError:

@@ -14,6 +14,12 @@ SECRET = 'synthetic-test-secret-not-real-123456'
 
 
 class BrandSheetsTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        # Preserve coverage for dormant legacy helpers; production is group-only.
+        enabled = patch('bot.brand_sheets.SHEETS_ENABLED', True)
+        enabled.start()
+        self.addCleanup(enabled.stop)
+
     def context(self):
         return N(bot_data={}, application=None)
 

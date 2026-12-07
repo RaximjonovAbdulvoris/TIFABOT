@@ -159,8 +159,6 @@ async def post_init(application) -> None:
     application.job_queue.run_once(refresh_operator_controls, when=2)
     from bot.background_ocr import resume_pending
     application.job_queue.run_repeating(resume_pending, interval=15, first=0)
-    from bot.brand_sheets import flush as flush_brand_sheets
-    application.job_queue.run_repeating(flush_brand_sheets, interval=30, first=5)
 
 
 async def refresh_operator_controls(context) -> None:

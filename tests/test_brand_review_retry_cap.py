@@ -2,7 +2,7 @@
 import os
 import unittest
 from types import SimpleNamespace as N
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 os.environ.setdefault('TELEGRAM_BOT_TOKEN', '123:test')
 
@@ -10,6 +10,12 @@ from bot import brand_review
 
 
 class RetryCapTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        # Preserve coverage for dormant legacy helpers; production is group-only.
+        enabled = patch('bot.brand_sheets.SHEETS_ENABLED', True)
+        enabled.start()
+        self.addCleanup(enabled.stop)
+
     async def test_blocked_applicant_is_not_retried_forever(self):
         bot = N(edit_message_text=AsyncMock(),
                 send_message=AsyncMock(side_effect=RuntimeError('blocked')),

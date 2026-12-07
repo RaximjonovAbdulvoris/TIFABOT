@@ -123,6 +123,12 @@ async def notify_applicant(context, review):
 
 
 async def on_review(update, context):
+    from bot.brand_sheets import SHEETS_ENABLED
+    if not SHEETS_ENABLED:
+        query = update.callback_query
+        if query:
+            await query.answer('Ariza guruhda saqlangan. Sheetsga yuborish o‘chirilgan.', show_alert=True)
+        return
     query = update.callback_query
     if not query or not query.message:
         return
