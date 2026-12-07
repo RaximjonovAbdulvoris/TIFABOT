@@ -70,19 +70,22 @@ async def get_phone(update, context):
         return PHONE
     context.user_data["k_phone"] = phone
     await update.message.reply_text(
-        "Nechta buyurtma bajardingiz? «100» tugmasini bosing:",
+        "Nechta buyurtma bajardingiz? «50» tugmasini bosing:",
         reply_markup=ReplyKeyboardMarkup(
-            [["100"]], resize_keyboard=True, one_time_keyboard=True,
+            [["50"]], resize_keyboard=True, one_time_keyboard=True,
         ),
     )
     return ORDERS
 
 
 async def get_orders(update, context):
-    if (update.message.text or "").strip() != "100":
-        await update.message.reply_text("Faqat «100» tugmasini tanlang.")
+    if (update.message.text or "").strip() != "50":
+        await update.message.reply_text(
+            "Faqat «50» tugmasini tanlang.",
+            reply_markup=ReplyKeyboardMarkup([["50"]], resize_keyboard=True, one_time_keyboard=True),
+        )
         return ORDERS
-    context.user_data["k_orders"] = "100"
+    context.user_data["k_orders"] = "50"
     await update.message.reply_text(
         "Buyurtmalarni qaysi sanada bajardingiz?\nSanani kun.oy.yil shaklida yozing (masalan: 02.12.2026):",
         reply_markup=ReplyKeyboardRemove(),

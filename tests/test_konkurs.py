@@ -41,7 +41,7 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await konkurs.start_konkurs(update(), self.ctx), konkurs.NAME)
         await konkurs.get_name(update('Test <Applicant>'), self.ctx)
         await konkurs.get_phone(update('+998 90 123 45 67'), self.ctx)
-        await konkurs.get_orders(update('100'), self.ctx)
+        await konkurs.get_orders(update('50'), self.ctx)
 
     async def test_both_cities_send_plain_text_to_contest_only(self):
         for city in ('Toshkent', 'Namangan'):
@@ -53,7 +53,7 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('Shahar:', args['text'])
             self.assertNotIn('Toshkent', args['text'])
             self.assertNotIn('Namangan', args['text'])
-            self.assertIn('100', args['text'])
+            self.assertIn('Buyurtmalar soni: 50', args['text'])
             self.assertIn('Test &lt;Applicant&gt;', args['text'])
             self.assertNotIn('reply_markup', args)
             self.assertNotIn('brand_sheets_outbox', self.ctx.bot_data)

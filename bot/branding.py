@@ -12,19 +12,19 @@ def _env(name: str, default: str = "") -> str:
 
 
 BRAND_NAME = _env("BRAND_NAME", "TIFA TAXI")
-SUPPORT_PHONE = _env("SUPPORT_PHONE")
+SUPPORT_PHONE = _env("SUPPORT_PHONE") or "+998 78 113-00-17"
 
 # Per-city contact details shown by «Bog'lanish uchun».
 CONTACTS = {
     "tashkent": {
         "phone": _env("TASHKENT_CONTACT_PHONE") or SUPPORT_PHONE,
-        "telegram": _env("TASHKENT_CONTACT_TELEGRAM"),
+        "telegram": _env("TASHKENT_CONTACT_TELEGRAM") or "@Yandextifa193",
         "channel_url": _env("TASHKENT_CONTACT_CHANNEL_URL"),
         "instagram": _env("TASHKENT_CONTACT_INSTAGRAM"),
     },
     "namangan": {
         "phone": _env("NAMANGAN_CONTACT_PHONE") or SUPPORT_PHONE,
-        "telegram": _env("NAMANGAN_CONTACT_TELEGRAM"),
+        "telegram": _env("NAMANGAN_CONTACT_TELEGRAM") or "@Yandextifa193",
         "channel_url": _env("NAMANGAN_CONTACT_CHANNEL_URL"),
         "instagram": _env("NAMANGAN_CONTACT_INSTAGRAM"),
     },
