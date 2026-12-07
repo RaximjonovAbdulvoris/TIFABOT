@@ -13,7 +13,10 @@ def get_region(context) -> str | None:
 
 
 def region_name(region: str) -> str:
-    return REGION_NAMES[region]
+    from bot.branding import BRAND_NAME
+    if region not in REGION_NAMES:
+        raise KeyError(region)
+    return BRAND_NAME
 
 
 def clear_application(context) -> None:

@@ -1,12 +1,12 @@
 # TIFABOT
 
 Taksopark uchun Telegram bot: haydovchilarni ulash, avtomobilni brendlash va
-Spectre Energy arizalari (Toshkent va Namangan). Tuzilish va ma'lumot oqimi:
+Spectre Energy va Konkurs arizalari. Shahar tanlash talab qilinmaydi. Tuzilish va ma'lumot oqimi:
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). O'zgarishlar: [CHANGELOG.md](CHANGELOG.md).
 
 ## Imkoniyatlar
 
-- Shahar tanlash (Toshkent / Namangan) va tasdiqlash.
+- /start orqali bevosita asosiy menyu; shahar tanlash va hududni almashtirish yo‘q.
 - **Ulanish uchun ariza**: telefon raqami → prava old tomoni → texpasport old
   tomoni → texpasport orqa tomoni. Ariza `TF-000001` kodi bilan operatorga ketadi.
 - **Brend** va **Spectre Energy** arizalari: ism, telefon, model, yil, rang,
@@ -15,7 +15,7 @@ Spectre Energy arizalari (Toshkent va Namangan). Tuzilish va ma'lumot oqimi:
 - Barcha arizalar bitta guruhga tushadi (`APPLICATION_GROUP`).
 - `BRAND_APPLICATION_GROUP` va `SPECTRE_APPLICATION_GROUP` kiritilsa,
   ikkala shaharning arizalari turiga mos alohida guruhga boradi.
-- **Konkurs🎁**: Toshkent/Namangan tugmasi → ism-familiya → telefon →
+- **Konkurs🎁**: ism-familiya → telefon →
   faqat `100` tugmasi → sana (`kun.oy.yil`). `KONKURS_GROUP` ga oddiy matn
   yuboriladi; tasdiqlash tugmalari va Google Sheets eksporti yo'q.
 - Haydovchi arizasi tugmalari: ✅ Tayyor (arxivga ko'chirish), Jarayonda,

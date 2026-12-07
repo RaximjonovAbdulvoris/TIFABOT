@@ -12,43 +12,35 @@ from bot.branding import BRAND_NAME
 from bot.handlers.start import MENU_KONKURS, cancel, main_keyboard, require_region
 from bot.presentation import contact_button
 from bot.queue_moves import checkpoint
-from bot.regions import REGION_NAMES, application_group, clear_application, get_region, region_name
+from bot.regions import REGION_NAMES, application_group, clear_application, get_region
 from bot.validation import normalize_phone
 
 logger = logging.getLogger(__name__)
 CITY, NAME, PHONE, ORDERS, DATE = range(200, 205)
-CITIES = {"Toshkent": "tashkent", "Namangan": "namangan"}
 
 
 async def start_konkurs(update, context):
     if not await require_region(update, context):
         return ConversationHandler.END
     clear_application(context)
-    if not application_group(get_region(context), "konkurs"):
+    region = get_region(context)
+    if not application_group(region, "konkurs"):
         await update.effective_message.reply_text(
             "Konkurs guruhi hali sozlanmagan. Birozdan keyin urinib ko‘ring.",
-            reply_markup=main_keyboard(get_region(context)),
+            reply_markup=main_keyboard(region),
         )
         return ConversationHandler.END
+    context.user_data["k_region"] = region
     await update.effective_message.reply_text(
-        "🎁 Konkursda qatnashish uchun shahringizni tanlang:",
-        reply_markup=ReplyKeyboardMarkup(
-            [["Toshkent", "Namangan"]], resize_keyboard=True, one_time_keyboard=True,
-        ),
+        "🎁 Konkursda qatnashish uchun ism va familiyangizni yozing:",
+        reply_markup=ReplyKeyboardRemove(),
     )
-    return CITY
+    return NAME
 
 
 async def get_city(update, context):
-    region = CITIES.get((update.message.text or "").strip())
-    if region is None:
-        await update.message.reply_text("Pastdagi «Toshkent» yoki «Namangan» tugmasini bosing.")
-        return CITY
-    context.user_data["k_region"] = region
-    await update.message.reply_text(
-        "Ism va familiyangizni yozing:", reply_markup=ReplyKeyboardRemove(),
-    )
-    return NAME
+    # Resume old persisted city-step forms without another city question.
+    return await start_konkurs(update, context)
 
 
 async def get_name(update, context):
@@ -130,7 +122,6 @@ async def get_date(update, context):
             f"🎁 <b>{escape(BRAND_NAME)} · KONKURS ARIZASI</b>\n"
             f"Ariza: <code>{escape(code)}</code>\n\n"
             f'Arizachi: <a href="tg://user?id={user.id}">{escape(display)}</a>\n'
-            f"Shahar: {escape(region_name(region))}\n"
             f"Ism-familiya: {escape(data['k_name'])}\n"
             f"Telefon: +{escape(data['k_phone'])}\n"
             f"Buyurtmalar soni: {data['k_orders']}\n"

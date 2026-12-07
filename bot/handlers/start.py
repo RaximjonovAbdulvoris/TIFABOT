@@ -2,17 +2,14 @@ from hashlib import sha256
 from bot.presentation import menu_button, premium_markup, send_brand_sticker
 from html import escape
 from pathlib import Path
-from uuid import uuid4
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, ReplyKeyboardRemove, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, Update
 from telegram.ext import CallbackQueryHandler, ContextTypes, ConversationHandler, MessageHandler, filters
 
 from bot.branding import BRAND_NAME, CONTACTS, OFFICES, PENDING_INFO
 from bot.regions import (
-    NAMANGAN, TASHKENT, REGION_NAMES, clear_application, get_region, region_name,
+    NAMANGAN, TASHKENT, clear_application, get_region, region_name,
 )
-from bot import subscription
-from bot.subscription import are_subscribed, subscription_keyboard
 
 MENU_DRIVER = "Ulanish uchun Ariza"
 MENU_BRAND = "Brend Ariza"
@@ -27,7 +24,7 @@ TASHKENT_OFFICE_PHOTO = OFFICE_PHOTO.with_name("office_tashkent.png")
 
 def office_text(region: str) -> str:
     office = OFFICES.get(region, {})
-    lines = [f"📍 <b>{escape(REGION_NAMES.get(region, ''))} — ofis manzili</b>"]
+    lines = [f"📍 <b>{escape(BRAND_NAME)} — ofis manzili</b>"]
     if office.get("address"):
         lines.append(f"Manzil: {escape(office['address'])}")
     if office.get("landmark"):
@@ -65,8 +62,7 @@ def main_keyboard(region: str) -> ReplyKeyboardMarkup:
             [menu_button(MENU_BRAND, icon="BRAND", emoji="🎨"),
              menu_button(MENU_SPECTRE, icon="SPECTRE", emoji="⚡")],
             [menu_button(MENU_CONTACT, icon="CONTACT", emoji="📞"),
-             menu_button(MENU_OFFICE, icon="LOCATION", emoji="📍")],
-            [menu_button(MENU_REGION, icon="REGION", emoji="🔄")]]
+             menu_button(MENU_OFFICE, icon="LOCATION", emoji="📍")]]
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
 
 
@@ -77,32 +73,16 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     if update.effective_chat.type != "private":
         return ConversationHandler.END
     context.user_data.clear()
+    context.user_data["region"] = NAMANGAN
     if update.effective_user:
         context.bot_data.get("pending_user_replies", {}).pop(update.effective_user.id, None)
-    nonce = uuid4().hex[:10]
-    context.user_data["region_choice_nonce"] = nonce
     await send_brand_sticker(update.effective_message, "WELCOME")
-    await update.effective_message.reply_text(
-        f"<b>{escape(BRAND_NAME)}</b>\nHaydovchilar uchun ariza markazi\n\n"
-        "Ulanish, avtomobilni brendlash yoki Spectre Energy bo‘yicha "
-        "murojaatingizni shu yerda qoldiring.\n\n"
-        "<b>1-qadam · Shaharni tanlang</b>\n"
-        "Arizangiz tanlangan shahardagi operatorga yuboriladi.",
-        parse_mode="HTML",
-        reply_markup=ReplyKeyboardRemove(),
-    )
-    await update.effective_message.reply_text(
-        "Qaysi hududda ishlamoqchisiz?",
-        reply_markup=_region_choices(nonce),
-    )
-    return ConversationHandler.END
+    return await show_menu(update, context)
 
 
 def _region_choices(nonce: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton(name, callback_data=f"region:pick:{region}:{nonce}")]
-        for region, name in REGION_NAMES.items()
-    ])
+    # Compatibility only: old imports must never recreate a city selector.
+    return InlineKeyboardMarkup([])
 
 
 async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -118,7 +98,7 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     )
     await update.effective_message.reply_text(
         f"📍 <b>{region_name(region)}</b>\n\n"
-        "Arizangiz tanlangan shahardagi operatorlarga yuboriladi.\n\n"
+        "Arizangiz operatorlarimizga yuboriladi.\n\n"
         f"{details}\n\nKerakli bo‘limni tanlang:",
         parse_mode="HTML", reply_markup=main_keyboard(region),
     )
@@ -126,90 +106,10 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
 
 
 async def on_region_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    query = update.callback_query
-    if not query or update.effective_chat.type != "private":
-        return ConversationHandler.END
-    parts = (query.data or "").split(":")
-    if len(parts) == 4 and parts[:3] == ["region", "namangan", "subscription"]:
-        nonce = parts[3]
-        if (
-            get_region(context) != NAMANGAN
-            or context.user_data.get("namangan_subscription_nonce") != nonce
-        ):
-            await query.answer(
-                "Bu obuna tekshiruvi eskirgan. /start orqali qayta boshlang.",
-                show_alert=True,
-            )
-            return ConversationHandler.END
-        joined = await are_subscribed(
-            context.bot, update.effective_user.id, subscription.NAMANGAN_REQUIRED_CHATS
+    if update.callback_query:
+        await update.callback_query.answer(
+            "Shahar tanlash olib tashlangan. /start bosing.", show_alert=True,
         )
-        if joined is None:
-            await query.answer(
-                "Obunani tekshirib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.",
-                show_alert=True,
-            )
-            return ConversationHandler.END
-        if not joined:
-            await query.answer(
-                "Avval kanal va Namangan guruhiga obuna bo‘ling.",
-                show_alert=True,
-            )
-            return ConversationHandler.END
-        context.user_data.pop("namangan_subscription_nonce", None)
-        await query.answer()
-        try:
-            await query.edit_message_reply_markup(reply_markup=None)
-        except Exception:
-            pass
-        await show_menu(update, context)
-        return ConversationHandler.END
-    if (len(parts) != 4 or parts[2] not in REGION_NAMES
-            or parts[3] != context.user_data.get("region_choice_nonce")):
-        await query.answer("Bu tanlov eskirgan. Hududni almashtirish uchun /start bosing.", show_alert=True)
-        return ConversationHandler.END
-    _, action, region, nonce = parts
-    if action == "pick":
-        context.user_data["pending_region"] = region
-        await query.answer()
-        await query.edit_message_text(
-            f"📍 <b>{region_name(region)}</b>\n\n"
-            f"Siz <b>{region_name(region)}</b> uchun ariza yubormoqchisiz.\n"
-            "Arizangiz faqat shu shahardagi operatorlarga boradi.\n\n"
-            "Tanlovingizni tasdiqlaysizmi?",
-            parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("✅ Tasdiqlash", callback_data=f"region:confirm:{region}:{nonce}")],
-                [InlineKeyboardButton("⬅️ Ortga", callback_data=f"region:back:{region}:{nonce}")],
-            ]),
-        )
-    elif action == "back":
-        context.user_data.pop("pending_region", None)
-        await query.answer()
-        await query.edit_message_text(
-            "Qaysi hududda ishlamoqchisiz?", reply_markup=_region_choices(nonce),
-        )
-    elif action == "confirm" and context.user_data.get("pending_region") == region:
-        context.user_data.clear()
-        context.user_data["region"] = region
-        await query.answer()
-        if region == NAMANGAN and len(subscription.NAMANGAN_REQUIRED_CHATS) > len(subscription.DEFAULT_REQUIRED_CHATS):
-            context.user_data["namangan_subscription_nonce"] = nonce
-            await query.edit_message_text(
-                f"✅ {region_name(region)} tanlandi.\n\n"
-                "Namangan bo‘yicha ariza yuborish uchun avval quyidagi "
-                "kanal va guruhga obuna bo‘ling:",
-                parse_mode="HTML",
-                reply_markup=subscription_keyboard(
-                    f"region:namangan:subscription:{nonce}",
-                    subscription.NAMANGAN_REQUIRED_CHATS,
-                ),
-            )
-            return ConversationHandler.END
-        await query.edit_message_text(f"✅ Tanlandi: {region_name(region)}")
-        await show_menu(update, context)
-    else:
-        await query.answer("Avval hududni qayta tanlang.", show_alert=True)
     return ConversationHandler.END
 
 

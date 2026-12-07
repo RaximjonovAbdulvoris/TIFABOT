@@ -89,113 +89,19 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    async def test_start_welcome_text_and_region_buttons(self):
-        ctx = context()
-        msg = update("/start")
-        await start.start(msg, ctx)
-        calls = msg.effective_message.reply_text.await_args_list
-        self.assertEqual(len(calls), 2)
-        self.assertIn(start.BRAND_NAME, calls[0].args[0])
-        self.assertIn("Shaharni tanlang", calls[0].args[0])
-        self.assertEqual(calls[0].kwargs["parse_mode"], "HTML")
-        self.assertTrue(calls[0].kwargs["reply_markup"].remove_keyboard)
-        self.assertEqual(calls[1].args[0], "Qaysi hududda ishlamoqchisiz?")
-        buttons = calls[1].kwargs["reply_markup"].inline_keyboard
-        self.assertEqual(
-            [button.text for row in buttons for button in row],
-            ["Toshkent shahri", "Namangan shahri"],
-        )
-        nonce = ctx.user_data["region_choice_nonce"]
-        self.assertEqual(
-            [button.callback_data for row in buttons for button in row],
-            [f"region:pick:{region}:{nonce}" for region in regions.REGION_NAMES],
-        )
 
-    async def test_region_must_be_confirmed_and_old_buttons_cannot_change_it(self):
-        ctx = context()
-        await start.start(update(), ctx)
-        nonce = ctx.user_data["region_choice_nonce"]
-        await start.on_region_choice(callback(f"region:pick:tashkent:{nonce}"), ctx)
-        self.assertIsNone(regions.get_region(ctx))
-        await start.on_region_choice(callback(f"region:confirm:tashkent:{nonce}"), ctx)
-        self.assertEqual(regions.get_region(ctx), "tashkent")
-        await start.on_region_choice(callback(f"region:confirm:namangan:{nonce}"), ctx)
-        self.assertEqual(regions.get_region(ctx), "tashkent")
 
-    async def test_namangan_requires_channel_and_group_before_menu(self):
-        ctx = context()
-        await start.start(update(), ctx)
-        nonce = ctx.user_data["region_choice_nonce"]
-        await start.on_region_choice(
-            callback(f"region:pick:namangan:{nonce}"), ctx
-        )
-        await start.on_region_choice(
-            callback(f"region:confirm:namangan:{nonce}"), ctx
-        )
 
-        self.assertEqual(ctx.user_data["namangan_subscription_nonce"], nonce)
-        ctx.bot.get_chat_member.assert_not_awaited()
 
-        ctx.bot.get_chat_member.reset_mock()
-        ctx.bot.get_chat_member.side_effect = [
-            N(status="member"),
-            N(status="left"),
-        ]
-        check = callback(f"region:namangan:subscription:{nonce}")
-        await start.on_region_choice(check, ctx)
-        self.assertEqual(
-            [call.kwargs["chat_id"] for call in ctx.bot.get_chat_member.call_args_list],
-            ["@test_channel", "@test_namangan"],
-        )
-        check.callback_query.answer.assert_awaited()
-        self.assertIn("obuna", check.callback_query.answer.await_args.args[0])
-
-    async def test_namangan_subscription_check_opens_menu_after_both_joined(self):
-        ctx = context()
-        await start.start(update(), ctx)
-        nonce = ctx.user_data["region_choice_nonce"]
-        await start.on_region_choice(
-            callback(f"region:pick:namangan:{nonce}"), ctx
-        )
-        await start.on_region_choice(
-            callback(f"region:confirm:namangan:{nonce}"), ctx
-        )
-
-        check = callback(f"region:namangan:subscription:{nonce}")
-        await start.on_region_choice(check, ctx)
-
-        self.assertEqual(
-            [call.kwargs["chat_id"] for call in ctx.bot.get_chat_member.call_args_list],
-            ["@test_channel", "@test_namangan"],
-        )
-        check.callback_query.edit_message_reply_markup.assert_awaited_once_with(
-            reply_markup=None
-        )
-        self.assertIn(
-            "Namangan shahri",
-            check.message.reply_text.await_args.args[0],
-        )
-
-    async def test_back_and_switch_discard_unconfirmed_or_partial_form(self):
-        ctx = context("namangan")
-        ctx.user_data["name"] = "Old form"
-        await start.start(update(), ctx)
-        self.assertNotIn("name", ctx.user_data)
-        self.assertIsNone(regions.get_region(ctx))
-        nonce = ctx.user_data["region_choice_nonce"]
-        await start.on_region_choice(callback(f"region:pick:tashkent:{nonce}"), ctx)
-        await start.on_region_choice(callback(f"region:back:tashkent:{nonce}"), ctx)
-        await start.on_region_choice(callback(f"region:confirm:tashkent:{nonce}"), ctx)
-        self.assertIsNone(regions.get_region(ctx))
 
     async def test_both_city_menus_have_all_sections(self):
         def buttons(region):
             return [button.text for row in start.main_keyboard(region).keyboard for button in row]
         for city in ("namangan", "tashkent"):
             self.assertEqual([label.removeprefix(prefix) for label, prefix in zip(
-                buttons(city), ('🚕 ', '', '🎨 ', '⚡ ', '📞 ', '📍 ', '🔄 '))], [
+                buttons(city), ('🚕 ', '', '🎨 ', '⚡ ', '📞 ', '📍 '))], [
                 start.MENU_DRIVER, start.MENU_KONKURS, start.MENU_BRAND, start.MENU_SPECTRE,
-                start.MENU_CONTACT, start.MENU_OFFICE, start.MENU_REGION,
+                start.MENU_CONTACT, start.MENU_OFFICE,
             ])
             msg = update()
             await start.show_menu(msg, context(city))
@@ -211,7 +117,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         msg.message.reply_text.assert_not_awaited()
         office = msg.message.reply_photo.call_args
         self.assertEqual(office.kwargs["photo"].name, str(start.TASHKENT_OFFICE_PHOTO))
-        self.assertIn("Toshkent shahri", office.kwargs["caption"])
+        self.assertIn(start.BRAND_NAME, office.kwargs["caption"])
         self.assertIn("Test ko‘chasi, 1-uy", office.kwargs["caption"])
         self.assertIn("Test mo‘ljal", office.kwargs["caption"])
         self.assertEqual(office.kwargs["reply_markup"].inline_keyboard[0][0].url,
@@ -219,7 +125,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         await start.show_contact(msg, context("tashkent"))
         contact = msg.message.reply_text.call_args.args[0]
         self.assertIn("+998 00 000-00-01", contact)
-        self.assertIn("Toshkent shahri", contact)
+        self.assertIn(start.BRAND_NAME, contact)
         self.assertNotIn("@test_namangan_admin", contact)
 
     async def test_city_contacts_share_links_and_single_phone_with_distinct_telegram(self):
@@ -268,7 +174,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         msg.message.reply_photo.return_value = N(photo=[N(file_id="offline-office")])
         await start.show_office(msg, ctx)
         office = msg.message.reply_photo.call_args
-        self.assertIn("Namangan shahri", office.kwargs["caption"])
+        self.assertIn(start.BRAND_NAME, office.kwargs["caption"])
         self.assertEqual(office.kwargs["reply_markup"].inline_keyboard[0][0].url,
                          "https://example.com/namangan")
         await start.show_office(msg, ctx)
@@ -276,15 +182,6 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         await start.show_contact(msg, ctx)
         self.assertIn(start.contact_text("namangan"), msg.message.reply_text.call_args.args[0])
 
-    async def test_city_confirmation_has_no_branch_wording(self):
-        for city in ("namangan", "tashkent"):
-            ctx = context()
-            await start.start(update(), ctx)
-            msg = callback(f"region:pick:{city}:{ctx.user_data['region_choice_nonce']}")
-            await start.on_region_choice(msg, ctx)
-            text = msg.callback_query.edit_message_text.call_args.args[0]
-            self.assertIn(regions.region_name(city), text)
-            self.assertNotIn("filial", text)
 
     async def test_all_forms_need_confirmed_region(self):
         for handler in (driver.start_driver, brand.start_brand, brand.start_spectre):
@@ -396,6 +293,26 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(driver.NAME, conversation.states)
         self.assertIn(brand.BRAND_NAME, conversation.states)
         self.assertTrue(conversation.allow_reentry)
+
+
+    async def test_start_opens_menu_without_city_selection(self):
+        ctx, msg = context(), update('/start')
+        await start.start(msg, ctx)
+        self.assertEqual(regions.get_region(ctx), regions.NAMANGAN)
+        text = msg.message.reply_text.await_args.args[0]
+        self.assertIn(start.BRAND_NAME, text)
+        self.assertNotIn('Toshkent', text)
+        self.assertNotIn('Namangan', text)
+        self.assertEqual(len(msg.message.reply_text.await_args_list), 1)
+        labels = [b.text for row in start.main_keyboard(regions.NAMANGAN).keyboard for b in row]
+        self.assertFalse(any(start.MENU_REGION in label for label in labels))
+        self.assertFalse(start._region_choices('old').inline_keyboard)
+
+    async def test_old_region_callback_cannot_change_application(self):
+        ctx = context('namangan')
+        ctx.user_data['b_name'] = 'Existing Applicant'
+        await start.on_region_choice(callback('region:pick:tashkent:old'), ctx)
+        self.assertEqual(ctx.user_data, {'region': 'namangan', 'b_name': 'Existing Applicant'})
 
 
 if __name__ == "__main__":

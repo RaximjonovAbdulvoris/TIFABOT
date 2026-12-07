@@ -38,8 +38,7 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
                      bot=N(send_message=AsyncMock(return_value=N(message_id=88))))
 
     async def fill(self, city='Namangan'):
-        self.assertEqual(await konkurs.start_konkurs(update(), self.ctx), konkurs.CITY)
-        self.assertEqual(await konkurs.get_city(update(city), self.ctx), konkurs.NAME)
+        self.assertEqual(await konkurs.start_konkurs(update(), self.ctx), konkurs.NAME)
         await konkurs.get_name(update('Test <Applicant>'), self.ctx)
         await konkurs.get_phone(update('+998 90 123 45 67'), self.ctx)
         await konkurs.get_orders(update('100'), self.ctx)
@@ -51,7 +50,9 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await konkurs.get_date(update('02.12.2026'), self.ctx), ConversationHandler.END)
             args = self.ctx.bot.send_message.await_args.kwargs
             self.assertEqual(args['chat_id'], '-5220060983')
-            self.assertIn(city, args['text'])
+            self.assertNotIn('Shahar:', args['text'])
+            self.assertNotIn('Toshkent', args['text'])
+            self.assertNotIn('Namangan', args['text'])
             self.assertIn('100', args['text'])
             self.assertIn('Test &lt;Applicant&gt;', args['text'])
             self.assertNotIn('reply_markup', args)
@@ -60,7 +61,7 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_rejects_other_city_order_and_impossible_date(self):
         await konkurs.start_konkurs(update(), self.ctx)
-        self.assertEqual(await konkurs.get_city(update('Andijon'), self.ctx), konkurs.CITY)
+        self.assertEqual(await konkurs.get_city(update('Andijon'), self.ctx), konkurs.NAME)
         await self.fill()
         self.assertEqual(await konkurs.get_orders(update('200'), self.ctx), konkurs.ORDERS)
         self.assertEqual(await konkurs.get_date(update('31.02.2026'), self.ctx), konkurs.DATE)
