@@ -20,7 +20,8 @@ class ShortDriverFormTests(unittest.IsolatedAsyncioTestCase):
         ctx = context('tashkent')
         ctx.user_data['_application_region'] = 'tashkent'
         with patch('bot.handlers.driver._send_prompt', AsyncMock()) as prompt:
-            self.assertEqual(await driver.warn_docs(update('Davom etish'), ctx), driver.LICENSE_FRONT)
+            self.assertEqual(await driver.get_phone(update('+998901234567'), ctx), driver.LICENSE_FRONT)
+            self.assertEqual(ctx.user_data['phone'], '998901234567')
             self.assertEqual(prompt.await_args.args[3], 'license_front')
             self.assertEqual(await driver.get_license_front(photo('lic'), ctx), driver.TECH_FRONT)
             self.assertEqual(prompt.await_args.args[3], 'tech_front')

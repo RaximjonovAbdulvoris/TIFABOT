@@ -24,7 +24,7 @@ from bot.document_ocr import prepare_document_summary, SOURCES, enabled  # noqa:
 from bot.background_ocr import schedule_ocr
 from bot.driver_card import details as driver_details
 from bot.application_ids import application_code
-from bot.presentation import contact_button, menu_button, premium_markup, send_brand_sticker, send_warning_voice, with_keyboard_fallback
+from bot.presentation import contact_button, menu_button, premium_markup, send_brand_sticker, with_keyboard_fallback
 from bot.counter import next_index
 from bot.handlers.operator import build_operator_keyboard, register_application
 from bot.handlers.start import main_keyboard, require_region, cancel
@@ -239,18 +239,7 @@ async def get_phone(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return PHONE
     context.user_data["phone"] = digits
 
-    await update.message.reply_text(
-        "⚠️ *Diqqat!*\n\n"
-        "Endi sizdan hujjatlaringizning *originalini rasmga olib* jo'natishingiz so'raladi.\n\n"
-        "❌ Soliqdan olingan skrinshot QABUL QILINMAYDI!\n\n"
-        "Hujjatlardagi ma’lumotlar arizani ko‘rib chiqish uchun operatorlarga va "
-        "avtomatik o‘qish uchun bizning serverimizdagi mahalliy AI orqali qayta ishlanadi. "
-        "Davom etish orqali ushbu ishlov berishga rozilik bildirasiz.",
-        parse_mode="Markdown",
-        reply_markup=CONTINUE_KB,
-    )
-    await send_warning_voice(update.message)
-    return WARN_DOCS
+    return await warn_docs(update, context)
 
 
 async def phone_wrong(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:

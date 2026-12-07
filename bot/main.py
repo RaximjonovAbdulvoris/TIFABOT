@@ -71,6 +71,8 @@ def build_application_conversation() -> ConversationHandler:
         CommandHandler("start", start, filters.ChatType.PRIVATE),
         CommandHandler("cancel", cancel, filters.ChatType.PRIVATE),
         MessageHandler(filters.ChatType.PRIVATE & filters.Regex(r"^(?:🔄 )?Hududni almashtirish$"), start),
+        # Old reply keyboards must refresh the menu, never start a brand form.
+        MessageHandler(filters.ChatType.PRIVATE & filters.Regex(r"^(?:🎨 )?Brend Ariza$"), show_menu),
         build_contact_handler(),
         build_office_handler(),
     ]

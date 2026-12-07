@@ -354,10 +354,6 @@ def build_brand_conversation() -> ConversationHandler:
     return ConversationHandler(
         entry_points=[
             MessageHandler(
-                filters.ChatType.PRIVATE & filters.Regex(r"^(?:🎨 )?Brend Ariza$"),
-                start_brand,
-            ),
-            MessageHandler(
                 filters.ChatType.PRIVATE & filters.Regex(r"^(?:⚡ )?Spectre Energyga ariza$"),
                 start_spectre,
             ),

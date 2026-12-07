@@ -93,8 +93,7 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(presentation._PACK_ICONS['SPECTRE'], '555')
         from bot.handlers.start import main_keyboard
         menu = main_keyboard('tashkent').keyboard
-        self.assertEqual(menu[2][0].api_kwargs['icon_custom_emoji_id'], '444')
-        self.assertEqual(menu[2][1].api_kwargs['icon_custom_emoji_id'], '555')
+        self.assertEqual(menu[2][0].api_kwargs['icon_custom_emoji_id'], '555')
         self.assertEqual(menu[3][0].api_kwargs['icon_custom_emoji_id'], presentation.CONTACT_EMOJI_ID)
         self.assertIn('emoji-id="333"', presentation.premium_markup('DRIVER', '🚕'))
         self.assertIn('emoji-id="444"', presentation.premium_markup('BRAND', '🎨'))
@@ -120,7 +119,7 @@ class PremiumEmojiTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('SPECTRE', presentation._PACK_ICONS)
         from bot.handlers.start import main_keyboard
         menu = main_keyboard('tashkent').keyboard
-        self.assertEqual(menu[2][1].text, '⚡ Spectre Energyga ariza')
+        self.assertEqual(menu[2][0].text, '⚡ Spectre Energyga ariza')
         self.assertEqual(menu[3][0].api_kwargs['icon_custom_emoji_id'], presentation.CONTACT_EMOJI_ID)
 
     def test_owner_phone_icon_is_used_in_menu_and_contact_text(self):

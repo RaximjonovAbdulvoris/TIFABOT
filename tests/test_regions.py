@@ -99,8 +99,8 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
             return [button.text for row in start.main_keyboard(region).keyboard for button in row]
         for city in ("namangan", "tashkent"):
             self.assertEqual([label.removeprefix(prefix) for label, prefix in zip(
-                buttons(city), ('🚕 ', '', '🎨 ', '⚡ ', '📞 ', '📍 '))], [
-                start.MENU_DRIVER, start.MENU_KONKURS, start.MENU_BRAND, start.MENU_SPECTRE,
+                buttons(city), ('🚕 ', '', '⚡ ', '📞 ', '📍 '))], [
+                start.MENU_DRIVER, start.MENU_KONKURS, start.MENU_SPECTRE,
                 start.MENU_CONTACT, start.MENU_OFFICE,
             ])
             msg = update()

@@ -59,8 +59,7 @@ def contact_text(region: str) -> str:
 def main_keyboard(region: str) -> ReplyKeyboardMarkup:
     rows = [[menu_button(MENU_DRIVER, "success", icon="DRIVER", emoji="🚕")],
             [menu_button(MENU_KONKURS)],
-            [menu_button(MENU_BRAND, icon="BRAND", emoji="🎨"),
-             menu_button(MENU_SPECTRE, icon="SPECTRE", emoji="⚡")],
+            [menu_button(MENU_SPECTRE, icon="SPECTRE", emoji="⚡")],
             [menu_button(MENU_CONTACT, icon="CONTACT", emoji="📞"),
              menu_button(MENU_OFFICE, icon="LOCATION", emoji="📍")]]
     return ReplyKeyboardMarkup(rows, resize_keyboard=True)
@@ -91,7 +90,6 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         return await start(update, context)
     details = (
         f"{premium_markup('DRIVER', '🚕')} <b>Ulanish uchun ariza</b> — haydovchi sifatida ro‘yxatdan o‘tish.\n"
-        f"{premium_markup('BRAND', '🎨')} <b>Brend ariza</b> — avtomobilni brendlash uchun murojaat.\n"
         f"{premium_markup('SPECTRE', '⚡')} <b>Spectre Energyga ariza</b> — avtomobil ma’lumotlarini yuborish.\n"
         "🎁 <b>Konkurs</b> — bajarilgan buyurtmalar bilan qatnashish.\n"
         "📞 Aloqa ma’lumotlari va 📍 ofis manzili ham quyidagi menyuda."
