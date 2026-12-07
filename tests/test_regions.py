@@ -116,7 +116,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         await start.show_office(msg, context("tashkent"))
         msg.message.reply_text.assert_not_awaited()
         office = msg.message.reply_photo.call_args
-        self.assertEqual(office.kwargs["photo"].name, str(start.TASHKENT_OFFICE_PHOTO))
+        self.assertEqual(office.kwargs["photo"].name, str(start.OFFICE_PHOTO))
         self.assertIn(start.BRAND_NAME, office.kwargs["caption"])
         self.assertIn("Test ko‘chasi, 1-uy", office.kwargs["caption"])
         self.assertIn("Test mo‘ljal", office.kwargs["caption"])
@@ -149,25 +149,17 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(start.PENDING_INFO, start.office_text("tashkent"))
             self.assertIsNone(start.office_keyboard("tashkent"))
 
-    async def test_office_photo_caches_are_separate_and_refresh_after_image_change(self):
+    async def test_single_office_photo_cache_refreshes_for_legacy_users(self):
         msg, ctx = update(), context("namangan")
-        msg.message.reply_photo.return_value = N(photo=[N(file_id="namangan-photo")])
+        msg.message.reply_photo.return_value = N(photo=[N(file_id="tifa-photo")])
         await start.show_office(msg, ctx)
         ctx.user_data["region"] = "tashkent"
-        msg.message.reply_photo.return_value = N(photo=[N(file_id="tashkent-photo")])
+        await start.show_office(msg, ctx)
+        self.assertEqual(msg.message.reply_photo.call_args.kwargs["photo"], "tifa-photo")
+        ctx.bot_data["tifa_office_photo_hash"] = "outdated-image-hash"
         await start.show_office(msg, ctx)
         self.assertEqual(msg.message.reply_photo.call_args.kwargs["photo"].name,
-                         str(start.TASHKENT_OFFICE_PHOTO))
-        self.assertEqual(ctx.bot_data["office_photo_file_id"], "namangan-photo")
-        await start.show_office(msg, ctx)
-        self.assertEqual(msg.message.reply_photo.call_args.kwargs["photo"], "tashkent-photo")
-        ctx.bot_data["tashkent_office_photo_hash"] = "outdated-image-hash"
-        await start.show_office(msg, ctx)
-        self.assertEqual(msg.message.reply_photo.call_args.kwargs["photo"].name,
-                         str(start.TASHKENT_OFFICE_PHOTO))
-        ctx.user_data["region"] = "namangan"
-        await start.show_office(msg, ctx)
-        self.assertEqual(msg.message.reply_photo.call_args.kwargs["photo"], "namangan-photo")
+                         str(start.OFFICE_PHOTO))
 
     async def test_namangan_office_and_contact_are_preserved(self):
         msg, ctx = update(), context("namangan")
@@ -296,7 +288,7 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
     async def test_start_opens_menu_without_city_selection(self):
         ctx, msg = context(), update('/start')
         await start.start(msg, ctx)
-        self.assertEqual(regions.get_region(ctx), regions.NAMANGAN)
+        self.assertEqual(regions.get_region(ctx), regions.TASHKENT)
         text = msg.message.reply_text.await_args.args[0]
         self.assertIn(start.BRAND_NAME, text)
         self.assertNotIn('Toshkent', text)

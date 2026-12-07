@@ -30,19 +30,13 @@ CONTACTS = {
     },
 }
 
-# Per-city office shown by «Ofis manzili».
-OFFICES = {
-    "tashkent": {
-        "address": _env("TASHKENT_OFFICE_ADDRESS"),
-        "landmark": _env("TASHKENT_OFFICE_LANDMARK"),
-        "map_url": _env("TASHKENT_OFFICE_MAP_URL"),
-    },
-    "namangan": {
-        "address": _env("NAMANGAN_OFFICE_ADDRESS"),
-        "landmark": _env("NAMANGAN_OFFICE_LANDMARK"),
-        "map_url": _env("NAMANGAN_OFFICE_MAP_URL"),
-    },
+# One Tashkent office. Legacy region keys share the same office data.
+OFFICE = {
+    "address": _env("OFFICE_ADDRESS") or "Toshkent shahri, Mirzo Ulugʻbek tumani, Feruza koʻchasi",
+    "landmark": _env("OFFICE_LANDMARK"),
+    "map_url": _env("OFFICE_MAP_URL") or "https://yandex.uz/maps/-/CXDsnYLC",
 }
+OFFICES = {"tashkent": OFFICE, "namangan": OFFICE}
 
 PENDING_INFO = "Ma’lumot tez orada qo‘shiladi."
 

@@ -8,7 +8,7 @@ from telegram.ext import CallbackQueryHandler, ContextTypes, ConversationHandler
 
 from bot.branding import BRAND_NAME, CONTACTS, OFFICES, PENDING_INFO
 from bot.regions import (
-    NAMANGAN, TASHKENT, clear_application, get_region, region_name,
+    TASHKENT, clear_application, get_region, region_name,
 )
 
 MENU_DRIVER = "Ulanish uchun Ariza"
@@ -18,8 +18,8 @@ MENU_OFFICE = "Ofis manzili"
 MENU_SPECTRE = "Spectre Energyga ariza"
 MENU_REGION = "Hududni almashtirish"
 MENU_KONKURS = "Konkurs🎁"
-OFFICE_PHOTO = Path(__file__).resolve().parents[1] / "templates" / "office.png"
-TASHKENT_OFFICE_PHOTO = OFFICE_PHOTO.with_name("office_tashkent.png")
+OFFICE_PHOTO = Path(__file__).resolve().parents[1] / "templates" / "office_tifa.webp"
+TASHKENT_OFFICE_PHOTO = OFFICE_PHOTO  # Compatibility for old imports.
 
 
 def office_text(region: str) -> str:
@@ -66,13 +66,13 @@ def main_keyboard(region: str) -> ReplyKeyboardMarkup:
 
 
 # Compatibility for imports outside the regional flows.
-MAIN_KEYBOARD = main_keyboard(NAMANGAN)
+MAIN_KEYBOARD = main_keyboard(TASHKENT)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     if update.effective_chat.type != "private":
         return ConversationHandler.END
     context.user_data.clear()
-    context.user_data["region"] = NAMANGAN
+    context.user_data["region"] = TASHKENT
     if update.effective_user:
         context.bot_data.get("pending_user_replies", {}).pop(update.effective_user.id, None)
     await send_brand_sticker(update.effective_message, "WELCOME")
@@ -158,10 +158,7 @@ async def show_office(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     clear_application(context)
     region = get_region(context)
     caption, keyboard = office_text(region), office_keyboard(region)
-    if region == TASHKENT:
-        photo_path, cache_key = TASHKENT_OFFICE_PHOTO, "tashkent_office_photo"
-    else:
-        photo_path, cache_key = OFFICE_PHOTO, "office_photo"
+    photo_path, cache_key = OFFICE_PHOTO, "tifa_office_photo"
     if not photo_path.is_file():
         await update.message.reply_text(
             caption, parse_mode="HTML", reply_markup=keyboard,
