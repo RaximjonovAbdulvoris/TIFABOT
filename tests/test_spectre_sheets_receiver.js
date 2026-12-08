@@ -41,7 +41,7 @@ function send(payload, key=secret) {
  const contents=JSON.stringify({timestamp,payload:encoded,signature});
  return sandbox.doPost({postData:{contents,length:contents.length}});
 }
-const payload={code:'TF-000001',kind:'spectre',created_at:'2026-12-08T12:00:00+05:00',fields:{name:'Test',phone:'998901234567',model:'Cobalt',year:'2020',color:'Oq',plate:'01A123BC'}};
+const payload={code:'TF-000001',kind:'spectre',created_at:'2026-12-08T12:00:00+05:00',fields:{name:'Test',phone:'+998901234567',model:'Cobalt',year:'2020',color:'Oq',plate:'01A123BC'}};
 assert.equal(send(payload,'wrong').ok,false);
 assert.equal(send({...payload,kind:'brand'}).ok,false);
 assert.equal(send(payload).ok,true);
@@ -57,4 +57,5 @@ assert.equal(send({...payload,code:'TF-000003',fields:{...payload.fields,plate:'
 assert.equal(rows[1][2], 'Existing');
 assert.equal(rows[2][0], '105');
 assert.equal(rows[2][5], '01A123BC');
+assert.equal(rows[2][3], '998901234567');
 console.log('Spectre receiver: authentication, route, duplicate and interrupted retry checks passed.');

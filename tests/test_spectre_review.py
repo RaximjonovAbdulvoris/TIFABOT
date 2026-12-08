@@ -12,7 +12,7 @@ class SpectreReviewTests(unittest.IsolatedAsyncioTestCase):
     def setup(self):
         ctx = N(bot_data={}, bot=N(get_chat_member=AsyncMock(return_value=N(status='administrator')),
                 edit_message_text=AsyncMock()), application=None)
-        record = review.stage(ctx, {'b_name':'Name', 'b_phone':'998901234567', 'b_model':'Cobalt',
+        record = review.stage(ctx, {'b_name':'Name', 'b_phone':'+998901234567', 'b_model':'Cobalt',
             'b_year':'2020', 'b_color':'Oq', 'b_plate':'01 a 123 bc'}, 'TF-000001', -1001, '<b>Ariza</b>')
         record['message_id'] = 12
         query = N(data='spectre:approve:TF-000001', message=N(message_id=12), answer=AsyncMock())

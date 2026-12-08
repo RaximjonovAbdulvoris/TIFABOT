@@ -4,7 +4,7 @@ function writeSpectre(payload) {
   const fields = payload.fields;
   if (!/^TF-\d{6,}$/.test(payload.code) || !fields ||
       ['name','phone','model','year','color','plate'].some(k => typeof fields[k] !== 'string' || !fields[k].trim() || fields[k].length > 500) ||
-      !/^998\d{9}$/.test(fields.phone) || !/^[A-Z0-9]{5,10}$/.test(fields.plate)) return reply({ok:false,reason:'spectre_fields'});
+      !/^\+?998\d{9}$/.test(fields.phone) || !/^[A-Z0-9]{5,10}$/.test(fields.plate)) return reply({ok:false,reason:'spectre_fields'});
   const date = new Date(payload.created_at);
   if (isNaN(date.getTime())) return reply({ok:false,reason:'spectre_date'});
   const lock = LockService.getScriptLock();
@@ -31,7 +31,7 @@ function writeSpectre(payload) {
     const current=range.getValues()[0];
     const prior=sheet.getRange(2,1,Math.max(1,row-2),1).getValues();
     const number=reserved && current[0] !== '' ? String(current[0]) : String(prior.reduce((max,r)=>Math.max(max,Number(r[0])||0),0)+1);
-    const values=[number,Utilities.formatDate(date,'Asia/Tashkent','dd,MM,yyyy'),fields.name,fields.phone,fields.model,fields.plate];
+    const values=[number,Utilities.formatDate(date,'Asia/Tashkent','dd,MM,yyyy'),fields.name,fields.phone.replace(/\D/g,''),fields.model,fields.plate];
     if (reserved && current.some((v,i)=>v !== '' && String(v).replace(/^'/,'') !== values[i])) return reply({ok:false,reason:'spectre_row_changed'});
     const first=sheet.getRange(row,1);
     first.setNote(marker+'\n'+fingerprint+'\nPENDING');
