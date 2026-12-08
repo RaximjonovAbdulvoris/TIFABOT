@@ -186,6 +186,7 @@ async def check_membership(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     context.user_data["_application_region"] = region
     await update.effective_message.reply_text(
         f"{premium_markup('APPLICATION', '📝')} <b>{region_name(region)} — haydovchilik arizasi</b>\n\n"
+        "🎁 <b>TIFA TAXI’ga ulaning va 100 000 so‘m bonusga ega bo‘ling!</b>\n\n"
         "Ism va familiyangiz pravangizdan avtomatik o‘qiladi.\n"
         "Iltimos, <b>telefon raqamingizni</b> yuboring:",
         parse_mode="HTML",
