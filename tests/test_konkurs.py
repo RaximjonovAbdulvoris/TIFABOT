@@ -55,7 +55,8 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('Namangan', args['text'])
             self.assertIn('Buyurtmalar soni: 50', args['text'])
             self.assertIn('Test &lt;Applicant&gt;', args['text'])
-            self.assertNotIn('reply_markup', args)
+            self.assertEqual(len(args['reply_markup'].inline_keyboard[0]), 2)
+            self.assertEqual(next(reversed(self.ctx.bot_data['konkurs_reviews'].values()))['status'], 'pending')
             self.assertNotIn('brand_sheets_outbox', self.ctx.bot_data)
             self.assertEqual(self.ctx.user_data, {'region': 'tashkent'})
 

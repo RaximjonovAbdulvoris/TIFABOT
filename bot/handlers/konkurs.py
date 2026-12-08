@@ -1,4 +1,4 @@
-"""A text-only contest submission to its own group; no Sheets or review export."""
+"""Contest submissions reach their group first; admins approve Sheets exports."""
 from datetime import datetime
 from html import escape
 import logging
@@ -130,6 +130,8 @@ async def get_date(update, context):
             f"Buyurtmalar soni: {data['k_orders']}\n"
             f"Sana: {escape(raw)}"
         )
+        from bot.konkurs_review import stage, keyboard, status_text
+        review = stage(context, data, code, destination, text)
         data["_konkurs_delivery"] = "sending"
         if not await checkpoint(context):
             data.pop("_konkurs_delivery", None)
@@ -137,7 +139,8 @@ async def get_date(update, context):
             return DATE
         try:
             sent = await context.bot.send_message(
-                chat_id=destination, text=text, parse_mode="HTML",
+                chat_id=destination, text=status_text(review), parse_mode="HTML",
+                reply_markup=keyboard(code),
             )
         except Exception as error:
             uncertain = isinstance(error, NetworkError) and not isinstance(error, BadRequest)
@@ -149,6 +152,8 @@ async def get_date(update, context):
                 if uncertain else "Ariza yuborilmadi. Ma’lumotlar saqlandi. Sanani qayta yuborib urinib ko‘ring."
             )
             return DATE
+        review["message_id"] = sent.message_id
+        review["displayed_status"] = "pending"
         data["_konkurs_message_id"] = sent.message_id
         data["_konkurs_delivery"] = "delivered"
         await checkpoint(context)
