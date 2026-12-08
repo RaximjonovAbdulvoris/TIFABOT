@@ -117,8 +117,21 @@ async def post_export(client, url, secret, payload):
             raise ValueError('Untrusted result redirect')
         response = await client.get(str(target))
     response.raise_for_status()
-    result = response.json()
+    try:
+        result = response.json()
+    except ValueError:
+        logger.warning('Spectre Sheets rejection: non_json_response')
+        raise
+    if not isinstance(result, dict):
+        logger.warning('Spectre Sheets rejection: invalid_response')
+        raise ValueError('Invalid export response')
     if result.get('ok') is not True or result.get('code') != payload['code']:
+        allowed = {'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10',
+                   'spectre_fields', 'spectre_date', 'spectre_tab', 'spectre_headers',
+                   'spectre_conflict', 'spectre_row_changed'}
+        reason = result.get('reason')
+        safe_reason = reason if isinstance(reason, str) and reason in allowed else 'unknown'
+        logger.warning('Spectre Sheets rejection: %s', safe_reason)
         raise ValueError('Spectre export not acknowledged')
 
 
