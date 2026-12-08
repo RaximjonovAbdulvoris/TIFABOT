@@ -5,7 +5,7 @@ import logging
 
 from telegram import ReplyKeyboardMarkup, ReplyKeyboardRemove
 from telegram.error import BadRequest, NetworkError
-from telegram.ext import CommandHandler, ConversationHandler, MessageHandler, filters
+from telegram.ext import CallbackQueryHandler, CommandHandler, ConversationHandler, MessageHandler, filters
 
 from bot.application_ids import application_code
 from bot.branding import BRAND_NAME
@@ -14,14 +14,18 @@ from bot.presentation import contact_button
 from bot.queue_moves import checkpoint
 from bot.regions import REGION_NAMES, application_group, clear_application, get_region
 from bot.validation import normalize_phone
+from bot.subscription import require_subscription
 
 logger = logging.getLogger(__name__)
 CITY, NAME, PHONE, ORDERS, DATE = range(200, 205)
+JOIN = 205
 
 
 async def start_konkurs(update, context):
     if not await require_region(update, context):
         return ConversationHandler.END
+    if not await require_subscription(update, context, callback_data="konkurs:check_membership"):
+        return JOIN
     clear_application(context)
     region = get_region(context)
     if not application_group(region, "konkurs"):
@@ -172,6 +176,8 @@ def build_konkurs_conversation():
             text & filters.Regex(rf"^(?:{MENU_KONKURS}|Konkurs|🎁 Konkurs)$"), start_konkurs,
         )],
         states={
+            JOIN: [CallbackQueryHandler(start_konkurs, pattern=r"^konkurs:check_membership$"),
+                   MessageHandler(text, start_konkurs)],
             CITY: [MessageHandler(text, get_city)],
             NAME: [MessageHandler(text, get_name)],
             PHONE: [MessageHandler(filters.ChatType.PRIVATE & (filters.CONTACT | text), get_phone)],

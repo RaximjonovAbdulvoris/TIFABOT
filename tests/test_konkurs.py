@@ -17,7 +17,7 @@ from bot.route_settings import save_settings
 
 def update(text='', contact=None):
     message = N(text=text, contact=contact, reply_text=AsyncMock())
-    return N(message=message, effective_message=message,
+    return N(message=message, effective_message=message, callback_query=None,
              effective_user=N(id=123, username='test', full_name='Test User'),
              effective_chat=N(id=123, type='private'))
 
@@ -36,6 +36,15 @@ class KonkursTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(env.stop)
         self.ctx = N(user_data={'region': 'tashkent'}, bot_data={},
                      bot=N(send_message=AsyncMock(return_value=N(message_id=88))))
+
+    async def test_subscription_blocks_contest_until_confirmed(self):
+        with patch('bot.handlers.konkurs.require_subscription', AsyncMock(return_value=False)) as gate:
+            self.assertEqual(await konkurs.start_konkurs(update(), self.ctx), konkurs.JOIN)
+            gate.assert_awaited_once()
+        self.assertNotIn('k_region', self.ctx.user_data)
+        self.ctx.bot.send_message.assert_not_awaited()
+        with patch('bot.handlers.konkurs.require_subscription', AsyncMock(return_value=True)):
+            self.assertEqual(await konkurs.start_konkurs(update(), self.ctx), konkurs.NAME)
 
     async def fill(self, city='Namangan'):
         self.assertEqual(await konkurs.start_konkurs(update(), self.ctx), konkurs.NAME)

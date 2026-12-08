@@ -103,7 +103,7 @@ def register_handlers(app) -> None:
     app.add_handler(konkurs_review_handler())
     register_operator_handlers(app)
     app.add_handler(CallbackQueryHandler(
-        stale_subscription, pattern=r"^(?:driver|brand|spectre):check_membership$",
+        stale_subscription, pattern=r"^(?:driver|brand|spectre|konkurs):check_membership$",
     ))
     app.add_handler(MessageHandler(
         filters.ChatType.PRIVATE & filters.TEXT & ~filters.COMMAND, show_menu,
