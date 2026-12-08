@@ -69,6 +69,7 @@ def build_application_conversation() -> ConversationHandler:
         raise ValueError("Driver and brand conversation states must not overlap")
     navigation = [
         CommandHandler("start", start, filters.ChatType.PRIVATE),
+        CallbackQueryHandler(start, pattern=r"^start:check_membership$"),
         CommandHandler("cancel", cancel, filters.ChatType.PRIVATE),
         MessageHandler(filters.ChatType.PRIVATE & filters.Regex(r"^(?:🔄 )?Hududni almashtirish$"), start),
         # Old reply keyboards must refresh the menu, never start a brand form.

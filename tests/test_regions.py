@@ -180,7 +180,6 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
             ctx = context()
             result = await handler(update(), ctx)
             self.assertEqual(result, ConversationHandler.END)
-            ctx.bot.get_chat_member.assert_not_awaited()
             ctx.bot.send_message.assert_not_awaited()
 
     async def test_missing_tashkent_routes_do_not_collect_or_send(self):
@@ -284,6 +283,15 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(brand.BRAND_NAME, conversation.states)
         self.assertTrue(conversation.allow_reentry)
 
+
+    async def test_start_blocks_menu_until_subscription_check_passes(self):
+        ctx, msg = context(), update('/start')
+        with patch('bot.handlers.start.require_subscription', AsyncMock(return_value=False)):
+            await start.start(msg, ctx)
+        msg.message.reply_text.assert_not_awaited()
+        with patch('bot.handlers.start.require_subscription', AsyncMock(return_value=True)):
+            await start.start(msg, ctx)
+        self.assertIn('Kerakli bo‘limni tanlang', msg.message.reply_text.await_args.args[0])
 
     async def test_start_opens_menu_without_city_selection(self):
         ctx, msg = context(), update('/start')

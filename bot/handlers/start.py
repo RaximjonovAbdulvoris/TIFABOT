@@ -7,6 +7,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMa
 from telegram.ext import CallbackQueryHandler, ContextTypes, ConversationHandler, MessageHandler, filters
 
 from bot.branding import BRAND_NAME, CONTACTS, OFFICES, PENDING_INFO
+from bot.subscription import require_subscription
 from bot.regions import (
     TASHKENT, clear_application, get_region, region_name,
 )
@@ -75,7 +76,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     context.user_data["region"] = TASHKENT
     if update.effective_user:
         context.bot_data.get("pending_user_replies", {}).pop(update.effective_user.id, None)
-    await send_brand_sticker(update.effective_message, "WELCOME")
     return await show_menu(update, context)
 
 
@@ -88,6 +88,10 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     region = get_region(context)
     if not region:
         return await start(update, context)
+    if not await require_subscription(update, context, callback_data="start:check_membership"):
+        return ConversationHandler.END
+    if update.message and (update.message.text or "").split("@", 1)[0] == "/start":
+        await send_brand_sticker(update.effective_message, "WELCOME")
     details = (
         f"{premium_markup('DRIVER', '🚕')} <b>Ulanish uchun ariza</b> — haydovchi sifatida ro‘yxatdan o‘tish.\n"
         f"{premium_markup('SPECTRE', '⚡')} <b>Spectre Energyga ariza</b> — avtomobil ma’lumotlarini yuborish.\n"
