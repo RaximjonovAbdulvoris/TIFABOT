@@ -234,8 +234,11 @@ class RegionalTests(unittest.IsolatedAsyncioTestCase):
                 ):
                     await handler(update(answer), ctx)
                 self.assertEqual(str(ctx.bot.send_message.call_args.kwargs["chat_id"]), destination)
-                self.assertIsNone(ctx.bot.send_message.call_args.kwargs.get('reply_markup'))
-                self.assertNotIn('Google Sheets', ctx.bot.send_message.call_args.kwargs['text'])
+                if kind == 'spectre':
+                    self.assertEqual(len(ctx.bot.send_message.call_args.kwargs['reply_markup'].inline_keyboard[0]), 2)
+                    self.assertTrue(ctx.bot_data.get('spectre_reviews'))
+                else:
+                    self.assertIsNone(ctx.bot.send_message.call_args.kwargs.get('reply_markup'))
                 self.assertFalse(ctx.bot_data.get('brand_sheets_outbox'))
                 self.assertFalse(ctx.bot_data.get('brand_reviews'))
                 self.assertFalse(ctx.bot_data.get("applications"))

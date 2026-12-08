@@ -102,6 +102,8 @@ def register_handlers(app) -> None:
     app.add_handler(brand_review_handler())
     from bot.konkurs_review import handler as konkurs_review_handler
     app.add_handler(konkurs_review_handler())
+    from bot.spectre_review import handler as spectre_review_handler
+    app.add_handler(spectre_review_handler())
     register_operator_handlers(app)
     app.add_handler(CallbackQueryHandler(
         stale_subscription, pattern=r"^(?:driver|brand|spectre|konkurs):check_membership$",
@@ -166,6 +168,8 @@ async def post_init(application) -> None:
     application.job_queue.run_repeating(resume_pending, interval=15, first=0)
     from bot.konkurs_review import flush as flush_konkurs
     application.job_queue.run_repeating(flush_konkurs, interval=30, first=5)
+    from bot.spectre_review import flush as flush_spectre
+    application.job_queue.run_repeating(flush_spectre, interval=30, first=15)
 
 
 async def refresh_operator_controls(context) -> None:

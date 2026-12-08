@@ -1,4 +1,4 @@
-"""Durable contest decisions and exports; brand/Spectre exports stay disabled."""
+"""Durable contest decisions and exports, independent of Spectre approvals."""
 import asyncio
 import logging
 import os

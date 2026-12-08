@@ -294,12 +294,22 @@ async def brand_get_plate(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     )
     try:
         from bot.queue_moves import checkpoint
+        review = None
+        markup = None
+        if kind == 'spectre':
+            from bot.spectre_review import stage, keyboard, status_text
+            review = stage(context, data, code, group_id, text)
+            text, markup = status_text(review), keyboard(code)
         if not await checkpoint(context):
             raise RuntimeError('Application state could not be saved')
         if not data.get('_brand_group_message'):
             message = await context.bot.send_message(
-                chat_id=group_id, text=text, parse_mode=ParseMode.HTML)
+                chat_id=group_id, text=text, parse_mode=ParseMode.HTML,
+                **({"reply_markup": markup} if markup else {}))
             data['_brand_group_message'] = message.message_id
+        if review is not None:
+            review['message_id'] = data['_brand_group_message']
+            review['displayed_status'] = 'pending'
         if not await checkpoint(context):
             raise RuntimeError('Application message could not be saved')
     except Exception as error:
