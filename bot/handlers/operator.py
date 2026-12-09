@@ -16,31 +16,26 @@ from bot.regions import archive_group, region_name
 from bot.presentation import button as styled_button, with_keyboard_fallback
 from bot.brand_cleanup import is_plain_application_message, remove_buttons_command
 
-from bot.branding import BRAND_NAME, support_line
+from bot.branding import BRAND_NAME
 
 logger = logging.getLogger(__name__)
 
 # Process-local only: persistence must never turn an interrupted archive into
 # a permanently locked application after a restart.
 _ARCHIVES_IN_FLIGHT: set[tuple[int, int]] = set()
-REMOVED_ACTIONS = ("incomplete", "otherpark", "other", "delete")
+REMOVED_ACTIONS = ("incomplete", "otherpark", "other")
 
-READY_TEXT = (
-    "✅ <b>Arizangiz bo‘yicha ish yakunlandi</b>\n\n"
-    "Murojaatingiz operator tomonidan ko‘rib chiqildi va yakunlandi."
-    + support_line()
-)
 
 
 def build_operator_keyboard(
     applicant_user_id: int, in_progress: bool = False, review: bool = False
 ) -> InlineKeyboardMarkup:
-    """Driver card controls: Ready, Progress and ZIP download.
+    """Driver card controls: Ready, Progress, ZIP download and source deletion.
 
     ``review`` is accepted for compatibility with older stored records.
     """
     def button(label, action):
-        style = {"ready": "success"}.get(action, "primary")
+        style = {"ready": "success", "delete": "danger"}.get(action, "primary")
         icon = ('PROGRESS_ACTIVE' if in_progress else 'PROGRESS_IDLE') if action == 'progress' else action.upper()
         return styled_button(label, action=f"op:{action}:{applicant_user_id}",
                              style=style, icon=icon)
@@ -48,6 +43,7 @@ def build_operator_keyboard(
         [button("✅ Tayyor", "ready"),
          button("Jarayonda (faol) 🟡" if in_progress else "Jarayonda (bo‘sh) 🔴", "progress")],
         [button("📦 Hujjatlarni yuklab olish", "download")],
+        [button("🗑 O‘chirish", "delete")],
     ])
 
 
@@ -140,6 +136,9 @@ async def _delete_operator_application(context, key, record) -> bool:
             logger.warning("Application source deletion failed for %s", key)
             return False
         completed.append(message_id)
+        from bot.queue_moves import checkpoint
+        if not await checkpoint(context):
+            return False
     _forget_application(context, key, record)
     return True
 
@@ -600,7 +599,7 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
         return
     action, applicant_id_str = parts[1], parts[2]
     if action in REMOVED_ACTIONS:
-        # «Chala rasm», «Boshqa park» and «O‘chirish» were removed.
+        # «Chala rasm» and «Boshqa park» were removed.
         await query.answer("Bu amal endi mavjud emas.", show_alert=True)
         return
     await query.answer()
@@ -651,7 +650,7 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
         )
         return
 
-    if action in ("ready", "progress", "download") and resolved is None:
+    if action in ("ready", "progress", "download", "delete") and resolved is None:
         await query.message.reply_text(
             "⚠️ Bu tugma boshqa yoki eski arizaga tegishli. Ariza o‘zgartirilmadi."
         )
@@ -681,8 +680,27 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
             await query.message.reply_text('⚠️ Hujjatlarni ZIPga yig‘ib bo‘lmadi. Birozdan keyin qayta bosing.')
         return
 
+    if action == "delete":
+        key, record = resolved
+        from bot.queue_moves import checkpoint
+        record["delete_requested"] = True
+        if not await checkpoint(context):
+            await query.message.reply_text("Holat saqlanmadi. Ariza o‘chirilmadi.")
+            return
+        if not await _delete_operator_application(context, key, record):
+            await query.message.reply_text(
+                "Ayrim xabarlarni o‘chirib bo‘lmadi. Botning o‘chirish ruxsatini "
+                "tekshiring va «O‘chirish»ni qayta bosing. Telegram eski "
+                "xabarlarni o‘chirishni cheklashi ham mumkin."
+            )
+        await checkpoint(context)
+        return
+
     if action == "ready":
         key, record = resolved
+        if record.get("delete_requested"):
+            await query.message.reply_text("O‘chirish boshlangan. «O‘chirish»ni qayta bosing.")
+            return
         if (
             not record.get("group_chat_id")
             or not record.get("kb_msg_id")
@@ -733,14 +751,6 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
             )
             return
         await checkpoint(context)
-        try:
-            await context.bot.send_message(
-                chat_id=applicant_id,
-                text=READY_TEXT + f"\n📍 <b>{h(_branch(record))}</b>\nAriza: <code>{h(record.get('code') or 'Eski ariza')}</code>",
-                parse_mode="HTML",
-            )
-        except Exception:
-            logger.warning("ready: applicant notification could not be delivered")
         return
 
     if action == "progress":
@@ -958,7 +968,60 @@ async def on_user_reply_message(update: Update, context: ContextTypes.DEFAULT_TY
         pending.pop(user.id, None)
 
 
+async def application_buttons_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Refresh one persisted driver card without changing its identity or data."""
+    msg, chat, user = update.message, update.effective_chat, update.effective_user
+    target = getattr(msg, "reply_to_message", None)
+    if not msg or not chat or not user or not target:
+        if msg:
+            await msg.reply_text("Ariza tugmalari turgan xabarga Reply qilib /ariza_tugmalari yozing.")
+        return
+    try:
+        member = await context.bot.get_chat_member(chat.id, user.id)
+    except Exception:
+        await msg.reply_text("Administrator huquqini tekshirib bo‘lmadi.")
+        return
+    if member.status not in ("administrator", "creator"):
+        return
+    from bot.background_ocr import control_lock
+    async with control_lock(chat.id, target.message_id):
+        found = None
+        for store in ("applications", "app_messages"):
+            for stored_key, item in list(context.bot_data.get(store, {}).items()):
+                if not isinstance(item, dict):
+                    continue
+                applicant = item.get("applicant_id", stored_key if isinstance(stored_key, int) else None)
+                if applicant is None:
+                    continue
+                found = _find_application(context, applicant, chat.id, target.message_id)
+                if found:
+                    break
+            if found:
+                break
+        if not found or found[1].get("kind", "driver") != "driver":
+            await msg.reply_text("Bu xabar uchun saqlangan haydovchi arizasi topilmadi. Hech narsa o‘zgartirilmadi.")
+            return
+        key, record = found
+        from bot.queue_moves import checkpoint
+        if not await checkpoint(context):
+            await msg.reply_text("Holat saqlanmadi. Tugmalar o‘zgartirilmadi.")
+            return
+        try:
+            await with_keyboard_fallback(context.bot.edit_message_reply_markup,
+                chat_id=chat.id, message_id=target.message_id,
+                reply_markup=build_operator_keyboard(record["applicant_id"],
+                    context.bot_data.get("progress_state", {}).get(key, False)))
+        except BadRequest as error:
+            if "message is not modified" not in str(error).lower():
+                await msg.reply_text("Tugmalarni yangilab bo‘lmadi.")
+                return
+        await msg.reply_text("✅ Ariza tugmalari yangilandi.")
+
+
 def register_operator_handlers(app):
+    app.add_handler(CommandHandler(
+        "ariza_tugmalari", application_buttons_command, filters=filters.ChatType.GROUPS,
+    ))
     app.add_handler(CommandHandler(
         "tugmasiz", remove_buttons_command, filters=filters.ChatType.GROUPS,
     ))
