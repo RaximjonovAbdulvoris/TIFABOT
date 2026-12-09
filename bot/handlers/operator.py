@@ -16,7 +16,7 @@ from bot.regions import archive_group, region_name
 from bot.presentation import button as styled_button, with_keyboard_fallback
 from bot.brand_cleanup import is_plain_application_message, remove_buttons_command
 
-from bot.branding import BRAND_NAME
+from bot.branding import BRAND_NAME, support_line
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,23 @@ def _forget_application(context, key, record):
                 entries.pop(entry_key, None)
                 if store == "pending_comments":
                     context.bot_data.get("pending_prompts", {}).pop(entry_key, None)
+
+
+
+async def _notify_application_result(context, record, *, accepted):
+    """Notify only after the selected source application was fully removed."""
+    title = ("✅ <b>Arizangiz bo‘yicha ish yakunlandi</b>\n\n"
+             "Arizangiz operator tomonidan ko‘rib chiqildi va yakunlandi."
+             if accepted else
+             "❌ <b>Arizangiz qabul qilinmadi</b>\n\n"
+             "Batafsil ma’lumot olish uchun biz bilan bog‘laning.")
+    text = (title + h(support_line("Batafsil ma’lumot uchun")) +
+            f"\nAriza: <code>{h(str(record.get('code') or 'Eski ariza'))}</code>")
+    try:
+        await context.bot.send_message(chat_id=record["applicant_id"],
+                                       text=text, parse_mode="HTML")
+    except Exception as error:
+        logger.warning("Application result notification failed (%s)", type(error).__name__)
 
 
 async def _delete_operator_application(context, key, record) -> bool:
@@ -693,7 +710,10 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
                 "tekshiring va «O‘chirish»ni qayta bosing. Telegram eski "
                 "xabarlarni o‘chirishni cheklashi ham mumkin."
             )
+            await checkpoint(context)
+            return
         await checkpoint(context)
+        await _notify_application_result(context, record, accepted=False)
         return
 
     if action == "ready":
@@ -751,6 +771,7 @@ async def _on_operator_button(update: Update, context: ContextTypes.DEFAULT_TYPE
             )
             return
         await checkpoint(context)
+        await _notify_application_result(context, record, accepted=True)
         return
 
     if action == "progress":

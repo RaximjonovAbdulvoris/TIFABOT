@@ -35,7 +35,7 @@ class OperatorActionTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((bot.sent, bot.deletes, bot.copies), ([], [], []))
             self.assertIn(key, ctx.bot_data['applications'])
 
-    async def test_delete_is_exact_and_silent(self):
+    async def test_delete_is_exact_and_notifies_rejection(self):
         bot, ctx, key, msg = self.setup_case()
         other = operator.register_application(ctx, applicant_id=9, region='tashkent',
             kind='driver', group_chat_id=-1001, photo_msg_ids=[30], kb_msg_id=40)
@@ -43,14 +43,18 @@ class OperatorActionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([x['message_id'] for x in bot.deletes], [10,11,12,20])
         self.assertNotIn(key, ctx.bot_data['applications'])
         self.assertIn(other, ctx.bot_data['applications'])
-        self.assertEqual((bot.sent, bot.copies, bot.batch_copies), ([],[],[]))
+        self.assertEqual((bot.copies, bot.batch_copies), ([],[]))
+        self.assertEqual(len(bot.sent), 1)
+        self.assertEqual(bot.sent[0]['chat_id'], 9)
+        self.assertIn('qabul qilinmadi', bot.sent[0]['text'])
 
-    async def test_ready_is_silent(self):
+    async def test_ready_notifies_completion(self):
         bot, ctx, key, msg = self.setup_case()
         with patch('bot.handlers.operator.archive_group', return_value='-3001'):
             await operator.on_operator_button(_update('op:ready:9', msg), ctx)
         self.assertNotIn(key, ctx.bot_data['applications'])
-        self.assertEqual(bot.sent, [])
+        self.assertEqual(len(bot.sent), 1)
+        self.assertIn('ish yakunlandi', bot.sent[0]['text'])
 
     async def test_delete_rejects_wrong_message_and_non_admin(self):
         for wrong in (True, False):
@@ -89,7 +93,7 @@ class OperatorActionTests(unittest.IsolatedAsyncioTestCase):
             await operator.on_operator_button(_update('op:delete:9', msg), restarted)
             self.assertNotIn(key, restarted.bot_data['applications'])
             self.assertEqual([x['message_id'] for x in bot.deletes], [10,11,12,20])
-            self.assertEqual(bot.sent, [])
+            self.assertEqual(len(bot.sent), 1)
 
     async def test_partial_delete_retries_without_deleting_other_records(self):
         from telegram.error import BadRequest
@@ -103,6 +107,7 @@ class OperatorActionTests(unittest.IsolatedAsyncioTestCase):
         await operator.on_operator_button(_update('op:delete:9', msg), ctx)
         self.assertIn(key, ctx.bot_data['applications'])
         self.assertEqual(ctx.bot_data['applications'][key]['deleted_source_ids'], [10])
+        self.assertEqual(bot.sent, [])
         bot.delete_message = original
         await operator.on_operator_button(_update('op:delete:9', msg), ctx)
         self.assertEqual([x['message_id'] for x in bot.deletes], [10,11,12,20])
